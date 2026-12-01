@@ -1,0 +1,1802 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>MUDween: The Haunted Text Adventure, Reborn</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=VT323&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #ede1c8;
+        --bg-deep: #e0d0ab;
+        --panel: #f8f1de;
+        --panel-edge: #c9b586;
+        --ink: #2c2115;
+        --muted: #6f5c40;
+        --accent: #b5500a;
+        --accent-soft: #f3ddba;
+        --ecto: #2e7d46;
+        --danger: #a02c1c;
+        --term-bg: #0d0b09;
+        --term-edge: #3a2c1c;
+        --term-ink: #d8c9a3;
+        --term-dim: #8d7c5c;
+        --term-hi: #ffb347;
+        --term-ecto: #8fe388;
+        --term-ghost: #a9c6e8;
+        --term-bad: #ff7a5c;
+        --shadow: 0 10px 30px rgba(60, 40, 10, 0.25);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0806;
+          --bg-deep: #060504;
+          --panel: #171310;
+          --panel-edge: #3d2f1e;
+          --ink: #e6d7b8;
+          --muted: #a08a63;
+          --accent: #ff8c2e;
+          --accent-soft: #2c1e10;
+          --ecto: #8fe388;
+          --danger: #ff7a5c;
+          --shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(1200px 500px at 50% -120px, var(--bg-deep), transparent 70%),
+          var(--bg);
+        color: var(--ink);
+        font-family: "IM Fell English", Georgia, serif;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
+
+      /* ---------- masthead ---------- */
+      .masthead {
+        display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 18px;
+        border-bottom: 2px solid var(--panel-edge);
+        padding-bottom: 10px; margin-bottom: 14px;
+      }
+      .masthead h1 {
+        font-family: "IM Fell English SC", "IM Fell English", serif;
+        font-weight: 400; font-size: clamp(30px, 5vw, 44px);
+        margin: 0; line-height: 1; letter-spacing: 0.5px;
+      }
+      .masthead h1 .ween { color: var(--accent); }
+      .masthead .tag { color: var(--muted); font-style: italic; margin: 0 0 4px; font-size: 16px; }
+      .masthead .tools { margin-left: auto; display: flex; gap: 8px; padding-bottom: 4px; }
+      .tool-btn {
+        font-family: "IM Fell English", serif; font-size: 15px;
+        background: var(--panel); color: var(--ink);
+        border: 1px solid var(--panel-edge); border-radius: 6px;
+        padding: 6px 12px; cursor: pointer;
+      }
+      .tool-btn:hover, .tool-btn:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+
+      /* ---------- cover ---------- */
+      .cover {
+        position: relative; border-radius: 10px; overflow: hidden;
+        border: 1px solid var(--term-edge); box-shadow: var(--shadow);
+        margin-bottom: 16px;
+      }
+      .cover img { display: block; width: 100%; height: clamp(150px, 30vw, 300px); object-fit: cover; object-position: center 38%; }
+      .cover figcaption {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 26px 16px 10px; color: #f3e5c3;
+        background: linear-gradient(transparent, rgba(5, 3, 2, 0.82));
+        font-style: italic; font-size: 15px;
+      }
+      .cover figcaption b { font-family: "IM Fell English SC", serif; font-style: normal; font-weight: 400; letter-spacing: 0.4px; }
+
+      /* ---------- layout ---------- */
+      .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+      @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+      /* ---------- terminal ---------- */
+      .term-card {
+        background: var(--term-bg); border: 1px solid var(--term-edge);
+        border-radius: 10px; box-shadow: var(--shadow); overflow: hidden;
+      }
+      .term-head {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 14px; border-bottom: 1px solid var(--term-edge);
+        font-family: "VT323", monospace; color: var(--term-dim); font-size: 17px;
+      }
+      .dot { width: 10px; height: 10px; border-radius: 50%; background: #4a3823; flex: none; }
+      .dot.on { background: var(--term-hi); box-shadow: 0 0 8px var(--term-hi); }
+      .term-head .moonphase { margin-left: auto; letter-spacing: 2px; white-space: nowrap; flex: none; }
+      .term-head .term-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      @media (max-width: 600px) {
+        .term-head { font-size: 14.5px; gap: 6px; padding: 7px 10px; }
+        .term-head .dot { width: 8px; height: 8px; }
+        .term-head .term-date { display: none; }
+      }
+      #log {
+        height: 480px; overflow-y: auto; padding: 16px 18px 10px;
+        font-family: "VT323", monospace; font-size: 20px; line-height: 1.42;
+        color: var(--term-ink); scroll-snap-type: y proximity;
+      }
+      #log .line { scroll-snap-align: start; }
+      @media (max-width: 600px) { #log { height: 52vh; font-size: 19px; padding: 12px 12px 6px; } }
+      #log .line { margin: 0 0 7px; white-space: pre-wrap; word-wrap: break-word; animation: linein 0.25s ease both; }
+      @keyframes linein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+      #log .echo { color: var(--term-hi); }
+      #log .echo::before { content: "> "; color: var(--term-dim); }
+      #log .room { color: var(--term-hi); font-size: 23px; letter-spacing: 0.5px; margin-top: 10px; }
+      #log .npc { color: var(--term-ghost); }
+      #log .npc b { color: #d7e7fb; font-weight: 400; }
+      #log .cat { color: var(--term-ecto); }
+      #log .king { color: #ffbe6e; }
+      #log .good { color: var(--term-ecto); }
+      #log .bad { color: var(--term-bad); }
+      #log .sys { color: var(--term-dim); font-style: normal; }
+      #log .story { color: #e9dcba; }
+      #log .win { color: var(--term-hi); font-size: 22px; }
+      #log .hintline { color: var(--term-ghost); }
+      #log .hintline::before { content: "☾ "; color: var(--term-hi); }
+      .dot.on { animation: candle 2.8s ease-in-out infinite; }
+      @keyframes candle { 0%, 100% { opacity: 1; } 38% { opacity: 0.55; } 52% { opacity: 0.95; } 71% { opacity: 0.65; } 84% { opacity: 1; } }
+      .ac-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 0; }
+      .ac-list[hidden] { display: none; }
+      .ac-list .ac-label { font-family: "VT323", monospace; font-size: 15px; color: var(--term-dim); padding: 4px 2px; }
+      .ac-item {
+        font-family: "VT323", monospace; font-size: 16px;
+        background: transparent; color: var(--term-ghost);
+        border: 1px dashed var(--term-edge); border-radius: 4px;
+        padding: 3px 10px; cursor: pointer;
+      }
+      .ac-item:hover, .ac-item:focus-visible { border-color: var(--term-ghost); color: #d7e7fb; outline: none; }
+      .kbd-note {
+        margin: 0; padding: 0 14px 12px; font-family: "VT323", monospace;
+        font-size: 14.5px; color: var(--term-dim);
+      }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 14px 2px; border-top: 1px dashed var(--term-edge); }
+      .chip {
+        font-family: "VT323", monospace; font-size: 17px;
+        background: #1a140d; color: var(--term-ecto);
+        border: 1px solid var(--term-edge); border-radius: 20px;
+        padding: 4px 13px; cursor: pointer;
+      }
+      .chip:hover, .chip:focus-visible { border-color: var(--term-ecto); outline: none; }
+      .chip.dir { color: var(--term-hi); }
+      .cmdbar {
+        display: flex; align-items: center; gap: 8px;
+        padding: 10px 14px 14px;
+      }
+      .cmdbar .prompt { font-family: "VT323", monospace; font-size: 24px; color: var(--term-hi); }
+      #cmd {
+        flex: 1; min-width: 0;
+        font-family: "VT323", monospace; font-size: 21px;
+        background: #171208; color: #ffe9bd;
+        border: 1px solid var(--term-edge); border-radius: 6px;
+        padding: 9px 12px; caret-color: var(--term-hi);
+      }
+      #cmd:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+      #cmd:disabled { opacity: 0.45; }
+      .send-btn {
+        font-family: "VT323", monospace; font-size: 20px;
+        background: var(--accent); color: #fff7e8; border: none; border-radius: 6px;
+        padding: 9px 18px; cursor: pointer;
+      }
+      .send-btn:hover { filter: brightness(1.12); }
+      .pad {
+        display: none; gap: 6px; padding: 0 14px 14px; flex-wrap: wrap;
+      }
+      @media (max-width: 900px) { .pad { display: flex; } }
+      .pad button {
+        font-family: "VT323", monospace; font-size: 18px; flex: 1 1 18%;
+        background: #1a140d; color: var(--term-hi); border: 1px solid var(--term-edge);
+        border-radius: 6px; padding: 9px 4px; cursor: pointer;
+      }
+      .pad button:active { background: #2a1e10; }
+
+      /* ---------- side panels ---------- */
+      aside { display: flex; flex-direction: column; gap: 14px; }
+      .panel {
+        background: var(--panel); border: 1px solid var(--panel-edge);
+        border-radius: 10px; padding: 13px 15px; box-shadow: var(--shadow);
+      }
+      .panel h2 {
+        font-family: "IM Fell English SC", serif; font-weight: 400;
+        font-size: 19px; margin: 0 0 9px; letter-spacing: 0.4px;
+        border-bottom: 1px solid var(--panel-edge); padding-bottom: 5px;
+      }
+      .stat-row { display: flex; justify-content: space-between; font-size: 16px; margin: 3px 0; }
+      .stat-row b { font-weight: 400; font-family: "VT323", monospace; font-size: 20px; }
+      .hpbar { height: 12px; background: var(--accent-soft); border: 1px solid var(--panel-edge); border-radius: 6px; overflow: hidden; margin: 4px 0 8px; }
+      .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #c23a17, var(--accent)); transition: width 0.4s ease; }
+      .shard-slots { display: flex; gap: 8px; margin-top: 4px; }
+      .shard-slot {
+        width: 34px; height: 34px; border-radius: 50%;
+        border: 1px dashed var(--muted); display: grid; place-items: center;
+        font-size: 18px; color: var(--muted);
+      }
+      .shard-slot.got { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 10px rgba(255, 140, 46, 0.45); }
+      .stat-row .time-note { color: var(--muted); font-size: 13px; font-family: "IM Fell English", serif; font-style: italic; }
+      .quest-list { list-style: none; margin: 0; padding: 0; }
+      .quest-list li { display: flex; gap: 9px; align-items: baseline; margin: 0 0 7px; font-size: 15.5px; line-height: 1.35; color: var(--muted); }
+      .quest-list li .qm { flex: none; font-family: "VT323", monospace; font-size: 18px; width: 16px; text-align: center; }
+      .quest-list li.active { color: var(--ink); }
+      .quest-list li.active .qm { color: var(--accent); }
+      .quest-list li.done { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+      .quest-list li.done .qm { color: var(--ecto); text-decoration: none; }
+      .quest-note { margin: 8px 0 0; font-size: 14px; font-style: italic; color: var(--muted); }
+      .quest-note b { color: var(--accent); font-weight: 400; }
+      #npc-panel .portrait {
+        width: 100%; height: 190px; object-fit: cover; object-position: center 22%;
+        border-radius: 7px; border: 1px solid var(--panel-edge); display: block;
+      }
+      #npc-panel .who { font-family: "IM Fell English SC", serif; font-size: 19px; margin: 9px 0 0; }
+      #npc-panel .who small { display: block; font-family: "IM Fell English", serif; font-style: italic; color: var(--muted); font-size: 14px; letter-spacing: 0; }
+      #npc-panel .says { font-style: italic; color: var(--muted); font-size: 15px; margin: 6px 0 0; }
+      #npc-panel .none { color: var(--muted); font-style: italic; font-size: 15px; margin: 0; }
+      .npc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+      .mini-btn {
+        font-family: "IM Fell English", serif; font-size: 14px;
+        background: var(--accent-soft); color: var(--ink);
+        border: 1px solid var(--panel-edge); border-radius: 14px; padding: 3px 11px; cursor: pointer;
+      }
+      .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+      #inv-list { list-style: none; margin: 0; padding: 0; }
+      #inv-list li { margin: 0 0 5px; }
+      #inv-list button {
+        width: 100%; text-align: left; font-family: "IM Fell English", serif; font-size: 16px;
+        background: transparent; border: 1px solid transparent; border-radius: 6px;
+        color: var(--ink); padding: 4px 8px; cursor: pointer;
+      }
+      #inv-list button:hover { border-color: var(--panel-edge); background: var(--accent-soft); }
+      #inv-list .empty { color: var(--muted); font-style: italic; font-size: 15px; padding: 2px 0; }
+      #map-svg { width: 100%; height: auto; display: block; }
+      #map-svg .roombox { fill: var(--accent-soft); stroke: var(--panel-edge); }
+      #map-svg .roombox.unseen { opacity: 0.28; }
+      #map-svg .roombox.here { stroke: var(--accent); stroke-width: 2.4; }
+      #map-svg text { font-family: "VT323", monospace; font-size: 12.5px; fill: var(--ink); text-anchor: middle; }
+      #map-svg .edge { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 3 3; }
+
+      /* ---------- about / help ---------- */
+      .about {
+        margin-top: 18px; background: var(--panel); border: 1px solid var(--panel-edge);
+        border-radius: 10px; padding: 18px 22px; box-shadow: var(--shadow);
+      }
+      .about h2 { font-family: "IM Fell English SC", serif; font-weight: 400; font-size: 24px; margin: 0 0 8px; }
+      .about h3 { font-family: "IM Fell English SC", serif; font-weight: 400; font-size: 19px; margin: 18px 0 6px; }
+      .about p { margin: 0 0 9px; max-width: 75ch; }
+      .about .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 30px; }
+      @media (max-width: 700px) { .about .cols { grid-template-columns: 1fr; } }
+      .about code, .cmd-table code {
+        font-family: "VT323", monospace; font-size: 18px; color: var(--accent);
+        background: var(--accent-soft); padding: 0 5px; border-radius: 4px;
+      }
+      .cmd-table { border-collapse: collapse; width: 100%; font-size: 16px; }
+      .cmd-table td { padding: 3px 10px 3px 0; vertical-align: top; }
+      .cmd-table td:first-child { white-space: nowrap; width: 210px; }
+      details.spoiler { margin-top: 6px; }
+      details.spoiler summary { cursor: pointer; color: var(--accent); font-style: italic; }
+      .foot { margin-top: 16px; color: var(--muted); font-style: italic; font-size: 14.5px; text-align: center; }
+
+      /* ---------- help modal ---------- */
+      .modal-back {
+        position: fixed; inset: 0; background: rgba(8, 5, 2, 0.66);
+        display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+      }
+      .modal-back.open { display: flex; }
+      .modal {
+        background: var(--panel); color: var(--ink); border: 1px solid var(--panel-edge);
+        border-radius: 10px; max-width: 620px; width: 100%; max-height: 86vh; overflow-y: auto;
+        padding: 20px 24px; box-shadow: var(--shadow);
+      }
+      .modal h2 { font-family: "IM Fell English SC", serif; font-weight: 400; margin: 0 0 8px; font-size: 24px; }
+      .modal .close-row { text-align: right; margin-top: 12px; }
+      @media (prefers-reduced-motion: reduce) {
+        #log .line { animation: none; }
+        #log { scroll-behavior: auto; }
+        .hpbar i { transition: none; }
+        .dot.on { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="masthead">
+        <h1>MUD<span class="ween">ween</span></h1>
+        <p class="tag">The Haunted Text Adventure, Reborn — a classic MUD, resurrected for one endless Halloween night.</p>
+        <div class="tools">
+          <button class="tool-btn" id="btn-sound" type="button" aria-pressed="true">Sound: on</button>
+          <button class="tool-btn" id="btn-hint" type="button">Hint</button>
+          <button class="tool-btn" id="btn-help" type="button">How to play</button>
+          <button class="tool-btn" id="btn-restart" type="button">Restart</button>
+        </div>
+      </header>
+
+      <figure class="cover" style="margin:0 0 16px;">
+        <img src="cover-manor.jpg" alt="Blackroot Manor under an empty, moonless night sky, seen through the cemetery gates, with jack-o'-lanterns lining the path" />
+        <figcaption><b>Blackroot Manor</b> — the moon has been missing for a hundred years. Tonight, you go and fetch it back.</figcaption>
+      </figure>
+
+      <div class="layout">
+        <section class="term-card" aria-label="Game terminal">
+          <div class="term-head">
+            <span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+            <span class="term-label">BLACKROOT MANOR<span class="term-date"> · 31 OCT · 11:47 PM</span></span>
+            <span class="moonphase" id="moonphase" title="Moon shards recovered">○ ○ ○</span>
+          </div>
+          <div id="log" role="log" aria-live="polite" aria-label="Story log"></div>
+          <div class="chips" id="chips" aria-label="Suggested commands"></div>
+          <div class="ac-list" id="ac-list" hidden aria-label="Command completions"></div>
+          <form class="cmdbar" id="cmdform">
+            <span class="prompt" aria-hidden="true">&gt;</span>
+            <input id="cmd" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+                   placeholder="Type a command — try &quot;look&quot; or &quot;north&quot;…" aria-label="Type a command" />
+            <button class="send-btn" type="submit">Enter</button>
+          </form>
+          <p class="kbd-note">↑ ↓ recall earlier commands · Tab completes a suggestion · type HINT when the night has you stuck</p>
+          <div class="pad" aria-label="Quick actions">
+            <button type="button" data-cmd="north">↑ North</button>
+            <button type="button" data-cmd="west">← West</button>
+            <button type="button" data-cmd="east">East →</button>
+            <button type="button" data-cmd="south">↓ South</button>
+            <button type="button" data-cmd="up">Up</button>
+            <button type="button" data-cmd="down">Down</button>
+            <button type="button" data-cmd="look">Look</button>
+            <button type="button" data-cmd="inventory">Pack</button>
+          </div>
+        </section>
+
+        <aside>
+          <section class="panel" aria-label="Adventurer status">
+            <h2>The Adventurer</h2>
+            <div class="stat-row"><span>Health</span><b id="st-hp">30 / 30</b></div>
+            <div class="hpbar"><i id="hp-fill" style="width:100%"></i></div>
+            <div class="stat-row"><span>Score</span><b id="st-score">0 / 100</b></div>
+            <div class="stat-row"><span>Moves</span><b id="st-moves">0</b></div>
+            <div class="stat-row"><span>Time in the night</span><b id="st-time">0:00</b></div>
+            <div class="stat-row"><span>Moon shards</span><b id="st-shards">0 of 3</b></div>
+            <div class="shard-slots" aria-hidden="true">
+              <span class="shard-slot" id="slot-0">☾</span>
+              <span class="shard-slot" id="slot-1">☾</span>
+              <span class="shard-slot" id="slot-2">☾</span>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="Objectives">
+            <h2>The Night's Errands</h2>
+            <ul class="quest-list" id="quest-list"></ul>
+            <p class="quest-note" id="quest-note">Three shards, three keepers. Type <b>hint</b> in the terminal whenever the night has you stuck.</p>
+          </section>
+
+          <section class="panel" id="npc-panel" aria-label="Who is here">
+            <h2>Who Is Here</h2>
+            <div id="npc-body">
+              <p class="none">No one. Only the wind, and the feeling of being read about in a book somewhere.</p>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="Inventory">
+            <h2>Your Pack</h2>
+            <ul id="inv-list"><li class="empty">Empty — for now. The night provides.</li></ul>
+          </section>
+
+          <section class="panel" aria-label="Map of Blackroot">
+            <h2>Map of Blackroot</h2>
+            <svg id="map-svg" viewBox="0 0 300 252" role="img" aria-label="Map showing the rooms of Blackroot Manor and grounds"></svg>
+          </section>
+        </aside>
+      </div>
+
+      <section class="about">
+        <h2>About this resurrection</h2>
+        <p>
+          A hundred years ago tonight, the Pumpkin King stole the moon over Blackroot and broke it into
+          <b>three shards</b>, so that Halloween would never end and never quite arrive. The manor has been
+          stuck at 11:47 PM ever since. You are the first living soul to walk through the gates since —
+          find the three shards, carry them to the observatory, and give the night its midnight back.
+        </p>
+        <p>
+          <i>MUDween</i> revives the multiplayer text worlds of the old MUD era — typed commands, a persistent
+          little world, and inhabitants who talk back — as a single-player web adventure. Its three residents
+          are conversational NPCs in the MUD tradition: they remember what you carry, what you have done, and
+          what you have already asked them, and their answers change accordingly. Grimalkin the cat trades in
+          gossip, the Widow Morwen in grief and gratitude, and the Pumpkin King in riddles and candy.
+        </p>
+        <div class="cols">
+          <div>
+            <h3>How to play</h3>
+            <p>Type what you want to do, the way you would in a classic MUD: <code>north</code>, <code>take lantern</code>,
+            <code>examine sarcophagus</code>, <code>talk to grimalkin</code>, <code>ask morwen about the moon</code>,
+            <code>give candy to king</code>. The gold and green chips above the command line are always-welcome shortcuts,
+            and every room can be explored with <code>look</code>.</p>
+          </div>
+          <div>
+            <h3>Commands worth knowing</h3>
+            <table class="cmd-table">
+              <tr><td><code>n / s / e / w / up / down</code></td><td>Move between rooms</td></tr>
+              <tr><td><code>look</code>, <code>examine &lt;thing&gt;</code>, <code>search</code></td><td>Inspect the world closely</td></tr>
+              <tr><td><code>take</code>, <code>drop</code>, <code>inventory</code></td><td>Manage your pack</td></tr>
+              <tr><td><code>talk to</code>, <code>ask … about …</code>, <code>give … to …</code></td><td>Converse with the residents</td></tr>
+              <tr><td><code>attack</code>, <code>cast ember</code>, <code>flee</code></td><td>For when conversation fails</td></tr>
+              <tr><td><code>help</code>, <code>score</code>, <code>restart</code></td><td>Meta-commands, typed in the terminal</td></tr>
+              <tr><td><code>hint</code>, <code>quest</code></td><td>A contextual nudge, and the night's errands</td></tr>
+              <tr><td><code>listen</code>, <code>smell</code></td><td>For the rooms that speak softly</td></tr>
+            </table>
+          </div>
+        </div>
+        <details class="spoiler">
+          <summary>Stuck? A gentle walkthrough (spoilers)</summary>
+          <p>
+            Take the <b>pumpkin lantern</b> from the pumpkin patch (west of the graveyard) before descending into the crypt.
+            In the library (west of the foyer), <b>read the grimoire</b> to learn Ember, and <b>search the shelves</b> for the brass key.
+            The kitchen (east of the foyer) hides a <b>silver dagger</b> in the drawer and a pouch of <b>candy corn</b> on the shelf;
+            the cauldron's soup restores health. In the master bedroom (upstairs, east), <b>open the dresser</b> for the Widow's
+            locket — return it to her in the chapel for the first shard. The second sleeps in the crypt sarcophagus, guarded by
+            something that resents being woken. The third is the Pumpkin King's: unlock the vault with the brass key, then either
+            answer his riddle (think about what the living buy but never use) or sweeten him with the candy corn.
+            With all three shards, climb to the observatory and <code>place shards</code>.
+          </p>
+        </details>
+        <p class="foot">MUDween: The Haunted Text Adventure, Reborn — built for Kiroween 2026, Resurrection track. The night is saved locally in this tab only; close it, and Blackroot forgets you were ever kind.</p>
+      </section>
+    </div>
+
+    <div class="modal-back" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal">
+        <h2 id="help-title">How to play</h2>
+        <p>You play by typing commands, as in the MUDs of old. The world understands plain little sentences:</p>
+        <table class="cmd-table">
+          <tr><td><code>north</code> / <code>n</code></td><td>Move. Also south, east, west, up, down.</td></tr>
+          <tr><td><code>look</code></td><td>Describe the room again.</td></tr>
+          <tr><td><code>examine &lt;thing&gt;</code></td><td>Look closely — at items, furniture, people, the moon.</td></tr>
+          <tr><td><code>search &lt;place&gt;</code></td><td>Rummage: shelves, drawers, pumpkin vines.</td></tr>
+          <tr><td><code>take &lt;item&gt;</code> / <code>drop</code></td><td>Pick things up and put them down.</td></tr>
+          <tr><td><code>open &lt;thing&gt;</code></td><td>Doors, dressers, sarcophagi…</td></tr>
+          <tr><td><code>talk to &lt;npc&gt;</code></td><td>Start a conversation.</td></tr>
+          <tr><td><code>ask &lt;npc&gt; about &lt;topic&gt;</code></td><td>Ask about the moon, shards, the king, locket, candy…</td></tr>
+          <tr><td><code>give &lt;item&gt; to &lt;npc&gt;</code></td><td>Some gifts open more than doors.</td></tr>
+          <tr><td><code>attack</code> / <code>cast ember</code> / <code>flee</code></td><td>Combat, spellcraft, and tactical retreat.</td></tr>
+          <tr><td><code>eat</code>, <code>read</code>, <code>pet</code>, <code>wait</code></td><td>The small verbs that make a world feel lived in.</td></tr>
+          <tr><td><code>score</code> / <code>restart</code></td><td>Check your legend — score now lists where every point came from — or begin the night again.</td></tr>
+          <tr><td><code>hint</code> / <code>quest</code></td><td>A nudge toward your next step, or the state of the night's errands.</td></tr>
+          <tr><td><code>listen</code>, <code>smell</code>, <code>knock</code></td><td>The quieter senses. The house rewards them.</td></tr>
+        </table>
+        <p>Goal: recover the <b>three moon shards</b> and <code>place shards</code> in the observatory before the night notices you. Good luck, and mind the skeleton.</p>
+        <div class="close-row"><button class="tool-btn" id="btn-help-close" type="button">Back to the night</button></div>
+      </div>
+    </div>
+
+    <script>
+    "use strict";
+    /* ============================================================
+       MUDween — a resurrected text MUD in a single page.
+       World data first, then the engine, then the UI wiring.
+       ============================================================ */
+
+    var DIRS = {
+      north: "north", n: "north", south: "south", s: "south",
+      east: "east", e: "east", west: "west", w: "west",
+      up: "up", u: "up", down: "down", d: "down"
+    };
+    var OPP = { north: "south", south: "north", east: "west", west: "east", up: "down", down: "up" };
+
+    var ROOMS = {
+      gates: {
+        name: "The Iron Gates of Blackroot",
+        desc: "Wrought-iron gates lean open on rusted hinges, each post crowned with a grinning skull. Beyond them a cobblestone path climbs through the graveyard toward a crooked manor, its windows lit the orange of candlelight. The sky above is starless and moonless — a held breath of a sky.",
+        exits: { north: "graveyard" },
+        scenery: {
+          gates: "The gates are older than the manor, which is saying something. Someone has scratched words into the iron: 'THE NIGHT IS ONLY PAUSED.'",
+          skull: "The skulls grin the way pumpkins grin: professionally.",
+          moon: "There is no moon. That is, in a sense, the entire problem.",
+          path: "Cobblestones, slick with a hundred years of the same wet leaves."
+        }
+      },
+      graveyard: {
+        name: "The Old Graveyard",
+        desc: "Tombstones lean at thoughtful angles among black grass. A ruined chapel stands to the east, a pumpkin patch sprawls to the west, and the manor's front door waits to the north. A stone stairway behind a fallen angel statue descends into darkness.",
+        exits: { south: "gates", west: "patch", east: "chapel", north: "foyer", down: "crypt" },
+        scenery: {
+          tombstones: "The names have worn off, all except one, freshly carved a century ago and never aged a day: MORWEN BLACKROOT, BELOVED. THE MOON KEEPS HER NOW.",
+          statue: "The angel has fallen face-first, as if it tripped over the end of the world. Behind it, stairs go down.",
+          stairs: "Cold air breathes up the stairway. Whatever is down there has been waiting politely.",
+          graves: "You have the strong sense the graves are less occupied than advertised."
+        }
+      },
+      patch: {
+        name: "The Pumpkin Patch",
+        desc: "Pumpkins grow here in defiant profusion — hundreds of them, all facing the empty patch of sky where the moon should be, like an audience that refuses to leave a cancelled show. A scarecrow keeps what watch it can.",
+        exits: { east: "graveyard" },
+        scenery: {
+          pumpkins: "Every pumpkin is uncarved and expectant. One, near the fence, has been hollowed and fitted with a candle that has burned for a hundred years.",
+          scarecrow: "The scarecrow wears a wedding suit and a patient expression. A tag on its lapel reads: 'DO NOT FEED THE KING AFTER MIDNIGHT. THERE IS NO MIDNIGHT. DO NOT FEED THE KING.'",
+          vines: "The vines curl toward the manor, the way sunflowers track a sun that never came."
+        }
+      },
+      chapel: {
+        name: "The Ruined Chapel",
+        desc: "A roofless chapel of grey stone. Rain stopped falling here a century ago, mid-drop; the drops still hang in the air like beads on a string. A cracked bell rope dangles beside a toppled font. The air smells of lilies and old paper.",
+        exits: { west: "graveyard" },
+        scenery: {
+          bell: "The bell above is bronze and silent. Its rope is cracked but whole. Bells, traditionally, are rung at endings.",
+          font: "The font holds one inch of water that reflects a moon that isn't there. You decide not to think about that too hard.",
+          rope: "Cracked leather. It would probably still work, once. Endings only need ringing once.",
+          drops: "The suspended rain trembles when you pass, but does not fall. Yet."
+        }
+      },
+      foyer: {
+        name: "The Manor Foyer",
+        desc: "A grand foyer gone to velvet and dust. A staircase climbs into candlelit gloom; doors lead west to a library and east to a kitchen. Portraits line the walls, all of them painted mid-blink. The front door stands open behind you, to the south.",
+        exits: { south: "graveyard", west: "library", east: "kitchen", up: "landing" },
+        scenery: {
+          portraits: "Every portrait is of the same wedding, painted from a hundred angles. In each one, the bride looks at the moon. The moon, in each one, looks back.",
+          staircase: "The stairs creak in a key you almost recognise. Grimalkin owns them, legally and spiritually.",
+          candles: "The candles burn downward very slowly, as if time itself were rationing them."
+        }
+      },
+      library: {
+        name: "The Dusty Library",
+        desc: "Shelves rise three storeys into shadow, stuffed with books bound in things books should not be bound in. A reading desk holds a single open grimoire, its pages turning themselves, looking for a reader. Everything smells of cinnamon and secrets.",
+        exits: { east: "foyer" },
+        scenery: {
+          shelves: "Histories, mostly — of Blackroot, of the moon, of one very long wedding night. One shelf near the desk looks recently disturbed.",
+          desk: "The desk is carved from a single coffin lid. Efficient family, the Blackroots.",
+          books: "Titles include 'On The Keeping Of Moons', 'Riddles For Regicides', and a cookbook simply called 'Soup'."
+        }
+      },
+      kitchen: {
+        name: "The Witch's Kitchen",
+        desc: "Copper pans, dried herbs, and a cauldron of pumpkin soup that has been simmering, unattended, for a hundred years — and is somehow exactly ready. A dresser-drawer unit stands by the cold stove. Something sweet glints on the shelf.",
+        exits: { west: "foyer" },
+        scenery: {
+          cauldron: "The soup is orange, steaming, and smells like every good autumn you have ever had. A ladle rests beside it. It would restore a person, this soup. It has been waiting to.",
+          stove: "Cold as a landlord's heart. The soup keeps itself warm out of spite.",
+          herbs: "Wolfsbane, rue, rosemary, and a jar labelled 'IN CASE OF KING' containing what appears to be candy corn.",
+          pans: "The copper pans are polished to mirrors. In them, your reflection is a few seconds behind you."
+        }
+      },
+      landing: {
+        name: "The Upstairs Landing",
+        desc: "A landing of creaking boards and closed doors that hum faintly, like bees remembering flowers. West lies the observatory dome; east, the master bedroom. The stairs return down to the foyer.",
+        exits: { down: "foyer", west: "observatory", east: "bedroom" },
+        scenery: {
+          doors: "The closed doors hum wedding music, very quietly, forever. You leave them closed.",
+          boards: "Each board creaks a different note. Somewhere in this house is a cat who plays them like a piano."
+        }
+      },
+      observatory: {
+        name: "The Observatory",
+        desc: "A glass dome open to the moonless sky. A great brass telescope points faithfully at the exact spot where the moon used to be, and before it stands a stone cradle shaped like a crescent — an altar for a sky that lost its jewel. Three sockets wait in the cradle, empty.",
+        exits: { east: "landing" },
+        scenery: {
+          telescope: "Through the telescope you can see the place where the moon was, in perfect, aching detail.",
+          cradle: "The crescent cradle has three sockets. Set three shards here, and the sky gets its sentence finished.",
+          altar: "The crescent cradle has three sockets. Set three shards here, and the sky gets its sentence finished.",
+          dome: "The glass is spotless. A hundred years of dust refused to settle on a window that looks for the moon."
+        }
+      },
+      bedroom: {
+        name: "The Master Bedroom",
+        desc: "A bridal chamber kept ready for a wedding night that never ended or began. The bed is made with hospital corners; two glasses of champagne have gone the colour of amber. A tall dresser stands against the wall, its drawers shut like kept promises.",
+        exits: { west: "landing" },
+        scenery: {
+          bed: "Made, unslept in, a hundred years. The turned-down corner is the saddest thing in the house, and this house has a crypt.",
+          champagne: "Amber now, and still faintly bubbling — upwards, slowly, the way the rain falls in the chapel: not at all, but hopefully.",
+          dresser: "A tall dresser of black oak. Its top drawer has a silver handle shaped like a crescent moon."
+        }
+      },
+      crypt: {
+        name: "The Crypt",
+        desc: "A vaulted crypt beneath the graveyard, smelling of stone and old roses. Niches hold the Blackroot dead, all turned in their sleep to face the same wall. In the centre stands an open sarcophagus of white marble. An iron-bound door leads east.",
+        darkDesc: "It is pitch black down here. You can hear water counting itself somewhere, drop by drop, and something else — something with the patience of furniture — breathing. You need a light before you do anything brave.",
+        exits: { up: "graveyard", east: "vault" },
+        scenery: {
+          sarcophagus: "White marble, carved with moons in every phase but full. The lid has been pushed aside from the inside, which is rude.",
+          niches: "The Blackroot dead rest politely, facing the wall — all except one empty niche, labelled simply: 'THE KING, EVENTUALLY.'",
+          door: "Iron-bound oak, with a brass lock the size of a fist. It has the smugness of a door that has never once been opened."
+        }
+      },
+      vault: {
+        name: "The Pumpkin King's Vault",
+        desc: "A treasure room with exactly one treasure, displayed like a held note: a throne of woven pumpkin vines, and behind it a century of stolen candlelight in jars. The air tastes of cinnamon, wax, and mischief.",
+        exits: { west: "crypt" },
+        scenery: {
+          throne: "A throne woven from a single pumpkin vine, grown in circles for a hundred years. It creaks with opinions.",
+          jars: "Jars of captured candlelight, labelled by year. The oldest reads: 'WEDDING NIGHT — DO NOT OPEN 'TIL MOONRISE.'",
+          candlelight: "Jars of captured candlelight, labelled by year. The oldest reads: 'WEDDING NIGHT — DO NOT OPEN 'TIL MOONRISE.'"
+        }
+      }
+    };
+
+    var ITEMS = {
+      lantern: {
+        name: "pumpkin lantern", home: "patch", points: 5,
+        desc: "A hollowed pumpkin fitted with a candle that has burned for a hundred years without shortening. Its carved face is mid-wink. By its light, dark places behave themselves.",
+        takeLine: "You lift the pumpkin lantern. Its candle flame straightens up like a soldier reporting for duty. (+5 points)"
+      },
+      spellbook: {
+        name: "Grimoire of Embers", home: "library", points: 0,
+        desc: "A grimoire bound in something politely unspecified, open to a page headed 'EMBER, FOR BEGINNERS & THE DESPERATE'. Reading it properly will take a moment — type READ GRIMOIRE.",
+        takeLine: "You take the Grimoire of Embers. It is warm, like a cat that has been sitting on itself."
+      },
+      key: {
+        name: "brass key", home: null, points: 10,
+        desc: "A brass key the size of a child's hand, its bow shaped like a pumpkin. It smells faintly of vault dust and victory.",
+        takeLine: "You take the brass key. It is heavier than it looks — authority usually is. (+10 points)"
+      },
+      dagger: {
+        name: "silver dagger", home: null, points: 5,
+        desc: "A silver dagger with a crescent-moon pommel, kept kitchen-sharp for a century. Silver, traditionally, is how you argue with the dead.",
+        takeLine: "You take the silver dagger. It hums a quarter-tone when dead things are near. (+5 points)"
+      },
+      candy: {
+        name: "pouch of candy corn", home: "kitchen", points: 0,
+        desc: "A waxed pouch of candy corn, each piece tri-coloured and ancient and somehow still perfect. The jar it came from was labelled 'IN CASE OF KING'.",
+        takeLine: "You take the pouch of candy corn. It rattles like tiny sugary teeth."
+      },
+      locket: {
+        name: "silver locket", home: null, points: 10,
+        desc: "A silver locket on a fine chain. Inside: two portraits, a bride and a groom, facing each other across a hinge — and between them, where clasp meets clasp, they are both looking up at a tiny painted moon.",
+        takeLine: "You take the silver locket. It is warm, impossibly, like a hand held a moment ago. (+10 points)"
+      }
+    };
+
+    var NPCS = {
+      grimalkin: {
+        name: "Grimalkin", short: "grimalkin", cat: true,
+        title: "the manor cat, keeper of the stairs",
+        img: "grimalkin.jpg",
+        room: "foyer",
+        greet: [
+          "Grimalkin looks up from washing a paw. 'Oh, good. A living one. We were running low.'",
+          "'Back again,' says Grimalkin. 'The portraits were taking bets on how long you'd last. I had money on you, so: continue.'",
+          "Grimalkin yawns with deliberate theatricality. 'Ask me things. I know everything in this house except humility.'"
+        ],
+        topics: {
+          moon: "'The moon? The King stole it the night of the wedding. Broke it into three shards, hid them out of spite and theatre. He's a romantic, unfortunately. ASK the others — everyone here is holding a piece of the story, and one of them is holding an actual piece.'",
+          shard: "'Three shards, kitten. The Widow keeps one close to her grief. One sleeps below, with the rude dead. And one — one the King wears like a medal he awarded himself. The observatory cradle upstairs is where they want to be. I am a cat. I know where everything wants to be.'",
+          king: "'His Majesty,' Grimalkin says, with the exact amount of respect due, 'is in the vault east of the crypt, behind a door that wants a BRASS KEY. He loves two things: riddles and candy corn. He is weak to both, like all tyrants. The kitchen keeps a pouch 'IN CASE OF KING'. Cats notice labels.'",
+          morwen: "'The Widow waits in the chapel for a wedding that the moon was supposed to light. She lost her LOCKET — the groom's gift — somewhere upstairs. A lady's grief has an address, you know. The MASTER BEDROOM. Check the DRESSER.'",
+          locket: "'Silver, crescent clasp, smells of lilies and 1897. It's in the master bedroom DRESSER, top drawer. Bring it to the Widow and watch a century of waiting fold up like a letter.'",
+          key: "'Brass, pumpkin-bowed, smells of vault. The LIBRARY keeps it — SEARCH THE SHELVES by the reading desk. The books lean away from it. Books are snobs about keys.'",
+          crypt: "'Down the stairs behind the fallen angel. Take the LANTERN from the pumpkin patch first — the dark down there has teeth and seniority. And the sarcophagus has a tenant who objects to visitors. Silver settles arguments with the dead. The kitchen drawer keeps some.'",
+          skeleton: "'Captain Blackroot, late of the sarcophagus. Rude, territorial, deceased. SILVER DAGGER from the kitchen drawer, or the EMBER spell from the library grimoire — or run, which is also a classic. I shall be here, judging.'",
+          candy: "'Candy corn. The King's one mortal weakness, jarred in our kitchen for a century against his return. Offer it, or answer his riddle — he is prouder of the riddle, hungrier for the candy.'",
+          riddle: "'His favourite: the thing men build but never use, buy but never need — the user cannot see it, ever. Think about what the living purchase for the dead, clever-clogs. Or skip philosophy and bring candy.'",
+          dagger: "'Kitchen. Drawer. Silver. Moon-pommel. Do keep up.'",
+          spell: "'The GRIMOIRE OF EMBERS, on the library desk. READ it and you'll hold a little of the house's fire. Burns skeletons beautifully. Smells like bonfire night.'",
+          ember: "'The GRIMOIRE OF EMBERS, on the library desk. READ it and you'll hold a little of the house's fire. Burns skeletons beautifully. Smells like bonfire night.'",
+          yourself: "'I am three hundred years old, give or take a nap. I have been a cat the whole time. It has not been a hardship.'",
+          grimalkin: "'I am three hundred years old, give or take a nap. I have been a cat the whole time. It has not been a hardship.'",
+          wedding: "'The wedding of Morwen and Captain Blackroot, a hundred years ago tonight. The moon was to light the chapel. The King — a guest, uninvited, like all the best disasters — took offence at not being the brightest thing in the sky. You can guess the rest; you're standing in it.'",
+          soup: "'The kitchen soup would put flesh back on a ghost. Three ladles in the cauldron, no more — the witch portioned it before she left. Eat it when the dead have been rude to your health.'",
+          help: "'Directions, kitten: PATCH west for the lantern, LIBRARY west-of-foyer for key and spell, KITCHEN east for silver and sweetness, BEDROOM upstairs for the locket, CHAPEL east for the Widow, CRYPT below for the sleeper, VAULT for His Majesty, OBSERVATORY for the ending. There. I have been a map. Never speak of it.'"
+        },
+        fallback: [
+          "'Mrrp,' says Grimalkin, which in context means: ask me about the MOON, the KING, the LOCKET, the KEY, or the CRYPT.",
+          "Grimalkin examines a claw. 'Fascinating. Ask a cat a real question — MOON, KING, MORWEN, CANDY, the usual gossip.'",
+          "'I know a hundred things,' says Grimalkin, 'and that is not one of them. Try MOON, SHARD, KEY, LOCKET, RIDDLE…'"
+        ]
+      },
+      morwen: {
+        name: "Widow Morwen", short: "morwen",
+        title: "the bride of the interrupted wedding",
+        img: "widow-morwen.jpg",
+        room: "chapel",
+        greet: [
+          "The Widow Morwen turns, and the hanging raindrops tremble. 'A guest,' she breathes. 'We have not had a guest in a hundred years. Forgive the house. Forgive me. Ask me anything — the dead have nothing but answers.'",
+          "'You came back,' Morwen says, with a smile like a candle being shielded. 'The rain almost fell just now. It does that when it hopes.'",
+          "Morwen folds her translucent hands. 'Speak, friend. A century of listening has made me very good at it.'"
+        ],
+        topics: {
+          moon: "'The moon was our wedding lamp,' Morwen says. 'The King could not bear to be outshone at a party he wasn't invited to, so he reached up — oh, he is tall on his throne of vines — and broke it, the way a child breaks a plate. Three pieces fell. One came to me. It is the only piece of that night I have left… almost the only piece.'",
+          shard: "'I keep my shard in my bodice, over a heart that no longer troubles me by beating,' says Morwen. 'I would give it to someone who could mend the night. I would give it more gladly to someone who first mended something smaller. My LOCKET, friend. Find my locket, and my shard is yours.'",
+          locket: "'A silver locket — my betrothed's gift, with our portraits inside facing each other, and a little painted moon above us both.' Her voice thins. 'I lost it the night of the wedding. The master bedroom, I think. The DRESSER. A hundred years I have stood here, too proud to be seen searching. The dead have such stupid dignities.'",
+          king: "'Do not hate him too hard,' Morwen says, surprising you both. 'He was a scarecrow once, you know, before the pumpkins voted. He only ever wanted to be looked at. The vault is east of the crypt — you will need the brass key from the library. Give him a riddle's answer, or give him candy. He has been refusing both, alone, for a century, and it has not made him happier.'",
+          wedding: "'We were to be married at midnight, when the moon stood over the chapel. At 11:47 the King took it. The clocks stopped. The rain stopped. I stopped — here, in my dress, with the flowers.' She looks down at herself. 'The flowers are still fresh. That is the worst part, some days. The flowers are still fresh.'",
+          captain: "'My captain. My betrothed.' Morwen's eyes go to the graveyard. 'He would not sit quietly in death while I waited — he swore he would guard the crypt until he could walk me down the aisle himself. He is… not himself, down there. Be gentle with him, if you can. Be silver with him, if you must.'",
+          skeleton: "'That is my captain, or what the waiting has made of him. He guards a shard in his sarcophagus and mistakes everyone for the King come to gloat. Silver, or ember-light, will lay him quiet — and then, perhaps, he will dream of the wedding instead. It is a mercy. Tell him… no. Just be quick and kind.'",
+          bell: "'The chapel bell rings at endings. When the moon is mended and midnight finally comes — ring it, if you are near. I should like to hear the night finish its sentence.'",
+          yourself: "'I was Morwen Blackroot, twenty-two, fond of dancing and terrible at cards. I am the Widow Morwen now, a hundred and twenty-two, and still — ' she laughs, startled at herself '— fond of dancing.'",
+          morwen: "'I was Morwen Blackroot, twenty-two, fond of dancing and terrible at cards. I am the Widow Morwen now, a hundred and twenty-two, and still — ' she laughs, startled at herself '— fond of dancing.'",
+          grimalkin: "'The cat,' Morwen says fondly, 'was ring-bearer. He takes the long view of all of us. He also knows everything in this house, and will trade it for the pleasure of seeming not to care.'",
+          cat: "'The cat,' Morwen says fondly, 'was ring-bearer. He takes the long view of all of us. He also knows everything in this house, and will trade it for the pleasure of seeming not to care.'",
+          crypt: "'Below the graveyard, where my captain keeps his long watch. Take a light — the dark there is not empty, it is occupied. And the vault beyond wants the brass key.'",
+          candy: "'Candy corn,' Morwen says, and something almost like mischief crosses her face. 'The great King's weakness. The kitchen jar has waited a century for its moment. History will judge it the hero of the night.'",
+          riddle: "'He asks the old one: what the maker doesn't need, the buyer doesn't use, and the user cannot see. I puzzled it at my own wedding feast, before… it is a COFFIN, friend. We keep one at the centre of the crypt, if you need the hint made marble.'"
+        },
+        fallback: [
+          "Morwen tilts her head, rain trembling around her. 'I know the MOON, my LOCKET, the KING, my CAPTAIN… ask me of those, and I will tell you true.'",
+          "'Forgive me,' she says. 'A hundred years, and still some questions find no shelf in me. Ask of the MOON, the LOCKET, the WEDDING…'",
+          "The Widow shakes her head gently. 'That, I cannot tell you. But the MOON, the SHARD, my CAPTAIN — those I carry always.'"
+        ]
+      },
+      king: {
+        name: "The Pumpkin King", short: "king",
+        title: "monarch of the endless Halloween",
+        img: "pumpkin-king.jpg",
+        room: "vault",
+        greet: [
+          "The Pumpkin King unfolds from his vine throne, candlelight flaring in his carved eyes. 'A LIVING GUEST. In MY vault. State your business, morsel, before I have you stuffed and mounted as a doorstop.'",
+          "'You again,' rumbles the King, but he is already sitting up straighter, arranging his grin. 'Come to admire? Everyone does, eventually. It is a very admirable vault.'",
+          "The King drums vine fingers on the throne. 'Speak. My candlelight is bored, and bored candlelight tells tales.'"
+        ],
+        topics: {
+          moon: "'THE MOON,' the King declares, 'was RUDE. A wedding! In MY night! And everyone looking UP, at IT, with their little faces all lit — I am the largest illuminated object in this county, and I was being treated as DÉCOR.' He crosses his arms. 'So I took it down a peg. Three pegs. It can come back when it has learned manners. It cannot learn manners. It is a moon. Checkmate.'",
+          shard: "'MY shard,' says the King, patting his chest, where something glows faintly through the vines, 'stays with ME. Unless — ' his candle-eyes narrow to slits of pure negotiation '— unless you pay the royal toll. A RIDDLE answered, or a TRIBUTE rendered. Those are the ancient laws. I wrote them. Just now. They are very ancient.'",
+          riddle: "'THE ROYAL RIDDLE, then. Attend: The one who makes me has no need of me. The one who buys me has no use for me. The one who uses me can neither see nor feel me. WHAT AM I? Answer aloud, morsel — just TYPE YOUR ANSWER. Three wrong guesses and I shall be forced to be smug, and nobody survives my smugness.'",
+          candy: "The King's whole carved face changes. '…Is that — do I smell — ' He leans down from the throne, enormous, hopeful, suddenly eight years old. 'Candy corn. From the witch's jar. The tri-coloured tribute. GIVE IT HERE and the shard is yours, no riddle, no toll, I shall even throw in a knighthood. I have so many. They breed.'",
+          yourself: "'I WAS A SCAREROW,' the King says, 'in that patch, in the rain, being judged by crows. Then the pumpkins voted, the vines grew, and the moon — the moon looked down at me one time too many. Kings are made, morsel. Usually by resentment and good lighting.'",
+          king: "'I WAS A SCAREROW,' the King says, 'in that patch, in the rain, being judged by crows. Then the pumpkins voted, the vines grew, and the moon — the moon looked down at me one time too many. Kings are made, morsel. Usually by resentment and good lighting.'",
+          morwen: "'The Widow,' says the King, and the candlelight in him dims a fraction. 'She has waited very politely. It is… extremely annoying. A century of being hated politely is worse than being hated properly. NOT THAT I CARE. Kings do not care. It is our whole thing.'",
+          wedding: "'I was NOT invited,' the King says, with tremendous dignity, 'to a party thrown in my own night, under my own sky. A scarecrow gets overlooked. A KING gets— ' he stops. The candle in his grin flickers. '…It was a lovely wedding, what I saw of it through the chapel window. That is off the record. Treason to repeat it.'",
+          grimalkin: "'THE CAT,' the King says darkly, 'owes me rent on the stairs and has the soul of a tax inspector. He tells everyone my weaknesses. He tells them because I tell him, at night, when the vault is cold. …Do not repeat that either. I will deny it with fireworks.'",
+          cat: "'THE CAT,' the King says darkly, 'owes me rent on the stairs and has the soul of a tax inspector. He tells everyone my weaknesses. He tells them because I tell him, at night, when the vault is cold. …Do not repeat that either. I will deny it with fireworks.'",
+          crypt: "'MY vault. MY crypt. MY extremely reasonable one-entrance security policy, defeated by a cat with gossip and a mortal with legs.'",
+          observatory: "'Set the shards in the cradle and the moon toddles back, midnight strikes, the wedding finishes, the rain lands — and I become a pumpkin with excellent posture in a field of my subjects. You think I don't know how the story goes? I have had a century to read ahead. Do your worst, morsel. Perhaps I am tired of 11:47.'"
+        },
+        fallback: [
+          "The King waves a vine hand. 'Royal ears are tuned to certain subjects: the MOON, the SHARD, the RIDDLE, CANDY. Speak to the throne on those, or be décor.'",
+          "'BORED,' announces the King. 'Ask about the MOON. Ask about my SHARD. Ask about the RIDDLE. Or produce CANDY. The throne is not picky, only its owner is.'",
+          "'Was that a question?' The King peers at you. 'It had no MOON in it, no RIDDLE, no CANDY. Start over, morsel.'"
+        ]
+      }
+    };
+
+    var AMBIENT = [
+      "Somewhere in the manor, a clock that has forgotten how to tick clears its throat.",
+      "A pumpkin in the patch shifts, settling deeper into being a pumpkin.",
+      "The portraits, as one, finish blinking.",
+      "Far above, the empty place where the moon should be aches quietly.",
+      "A page turns itself in the library. It has read that bit before. It reads it again.",
+      "The suspended rain in the chapel trembles, hopeful, and holds."
+    ];
+
+    /* ================= state ================= */
+    var S;
+    function freshState() {
+      return {
+        room: "gates", hp: 30, maxhp: 30, score: 0, moves: 0, shards: 0,
+        inv: [], visited: { gates: true }, flags: {}, talked: {},
+        enemyHp: null, over: false, won: false, lastLine: "", soup: 3,
+        startedAt: Date.now(), endedAt: null, scores: []
+      };
+    }
+    S = freshState();
+
+    function has(item) { return S.inv.indexOf(item) !== -1; }
+    function dark() { return S.room === "crypt" && !has("lantern"); }
+    function addScore(n, label) { S.score += n; if (label && n) S.scores.push([label, n]); }
+    function npcHere() {
+      for (var k in NPCS) { if (NPCS[k].room === S.room) return NPCS[k]; }
+      return null;
+    }
+    function npcByName(word) {
+      for (var k in NPCS) {
+        var n = NPCS[k];
+        if (word === k || word === n.short || n.name.toLowerCase().indexOf(word) !== -1) return n;
+      }
+      if (word === "cat") return NPCS.grimalkin;
+      if (word === "widow" || word === "ghost" || word === "bride") return NPCS.morwen;
+      if (word === "pumpkin") return NPCS.king;
+      return null;
+    }
+    function findItem(word) {
+      for (var k in ITEMS) {
+        if (word === k || ITEMS[k].name.toLowerCase().indexOf(word) !== -1) return k;
+      }
+      var alias = { book: "spellbook", grimoire: "spellbook", light: "lantern", pumpkin: "lantern",
+        sweets: "candy", corn: "candy", pouch: "candy", knife: "dagger" };
+      return alias[word] || null;
+    }
+    function itemVisibleHere(key) {
+      var it = ITEMS[key];
+      if (key === "key") return S.room === "library" && !!S.flags.keyFound && !has("key") && !S.flags.keyTaken;
+      if (key === "dagger") return S.room === "kitchen" && !!S.flags.drawerOpen && !has("dagger") && !S.flags.daggerTaken;
+      if (key === "locket") return S.room === "bedroom" && !!S.flags.dresserOpen && !has("locket") && !S.flags.locketGiven;
+      return it.home === S.room && !has(key) && S.inv.indexOf(key) === -1 && !S.flags["taken_" + key];
+    }
+    function visibleItems() {
+      var out = [];
+      for (var k in ITEMS) { if (itemVisibleHere(k)) out.push(k); }
+      if (S.room === "kitchen" && !S.flags.daggerTaken && !has("dagger") && !S.flags.drawerOpen) { /* hidden */ }
+      return out;
+    }
+
+    /* ================= audio ================= */
+    var AC = null, soundOn = true;
+    function beep(freq, dur, type, gain, when) {
+      if (!soundOn) return;
+      try {
+        if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+        if (AC.state === "suspended") AC.resume();
+        var t = AC.currentTime + (when || 0);
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = type || "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(gain || 0.04, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(AC.destination);
+        o.start(t); o.stop(t + dur);
+      } catch (e) { /* silence is also atmospheric */ }
+    }
+    function snd(kind) {
+      if (kind === "cmd") beep(620, 0.05, "square", 0.015);
+      if (kind === "take") { beep(880, 0.09, "sine", 0.05); beep(1318, 0.14, "sine", 0.05, 0.07); }
+      if (kind === "shard") { beep(523, 0.16, "sine", 0.06); beep(659, 0.16, "sine", 0.06, 0.12); beep(784, 0.16, "sine", 0.06, 0.24); beep(1046, 0.3, "sine", 0.07, 0.36); }
+      if (kind === "hit") beep(140, 0.12, "sawtooth", 0.06);
+      if (kind === "hurt") beep(98, 0.18, "sawtooth", 0.07);
+      if (kind === "talk") { beep(440 + Math.random() * 160, 0.06, "sine", 0.03); }
+      if (kind === "win") { [523, 659, 784, 1046, 1318].forEach(function (f, i) { beep(f, 0.35, "triangle", 0.06, i * 0.15); }); }
+      if (kind === "die") { [392, 330, 262, 196].forEach(function (f, i) { beep(f, 0.3, "triangle", 0.06, i * 0.16); }); }
+    }
+
+    /* ================= output ================= */
+    var logEl = document.getElementById("log");
+    function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+    function print(text, cls) {
+      var div = document.createElement("div");
+      div.className = "line" + (cls ? " " + cls : "");
+      div.textContent = text;
+      logEl.appendChild(div);
+      while (logEl.children.length > 220) logEl.removeChild(logEl.firstChild);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+    function printSeq(lines, step) {
+      lines.forEach(function (pair, i) {
+        setTimeout(function () { print(pair[0], pair[1]); }, i * (step || 350));
+      });
+    }
+    function say(npc, text) {
+      var cls = npc.cat ? "cat" : (npc === NPCS.king ? "king" : "npc");
+      print(npc.name + ": " + text, cls);
+      S.lastLine = text;
+      snd("talk");
+      renderNpc();
+    }
+    function rotate(arr, key) {
+      S.talked[key] = (S.talked[key] || 0) + 1;
+      return arr[Math.min(S.talked[key] - 1, arr.length - 1)];
+    }
+
+    /* ================= room rendering ================= */
+    function describeRoom() {
+      var room = ROOMS[S.room];
+      if (dark()) {
+        print(room.name, "room");
+        print(room.darkDesc, "story");
+        print("Exits: up, east (you would have to feel your way).", "sys");
+        renderAll();
+        return;
+      }
+      print(room.name, "room");
+      print(room.desc, "story");
+      var items = visibleItems();
+      items.forEach(function (k) { print("You can see: " + ITEMS[k].name + ".", "good"); });
+      if (S.room === "crypt" && S.flags.skeletonAwake && !S.flags.skeletonDead) {
+        print("The Barrow Skeleton stands before the sarcophagus, sword raised, eye-sockets full of wedding-night grievance.", "bad");
+      }
+      if (S.room === "crypt" && S.flags.sarcophagusOpen && !S.flags.cryptShard && !S.flags.skeletonAwake) {
+        print("The open sarcophagus glitters faintly: a MOON SHARD lies in the silk.", "good");
+      }
+      if (S.room === "bedroom" && S.flags.dresserOpen && !S.flags.locketGiven && !has("locket")) {
+        print("In the open dresser drawer: a silver locket, gleaming like a held breath.", "good");
+      }
+      if (S.room === "library" && S.flags.keyFound && !S.flags.keyTaken && !has("key")) {
+        print("On the disturbed shelf: a brass key, pumpkin-bowed.", "good");
+      }
+      if (S.room === "kitchen" && S.flags.drawerOpen && !S.flags.daggerTaken && !has("dagger")) {
+        print("In the open drawer: a silver dagger, moon-pommeled.", "good");
+      }
+      var npc = npcHere();
+      if (npc) {
+        if (npc === NPCS.grimalkin) print("Grimalkin the cat is here, sitting on the stairs like a small black verdict.", "cat");
+        if (npc === NPCS.morwen) print("Widow Morwen is here, translucent in the suspended rain, watching the door the way one watches a kettle of hope.", "npc");
+        if (npc === NPCS.king) print("The Pumpkin King is here, enthroned in vines, candlelight burning in his carved grin.", "king");
+      }
+      var exits = Object.keys(room.exits).join(", ");
+      if (S.room === "crypt" && !S.flags.vaultUnlocked) exits += " (the east door is locked)";
+      print("Exits: " + exits + ".", "sys");
+      renderAll();
+    }
+
+    /* ================= sidebar rendering ================= */
+    function renderVitals() {
+      document.getElementById("st-hp").textContent = Math.max(0, S.hp) + " / " + S.maxhp;
+      document.getElementById("hp-fill").style.width = Math.max(0, (S.hp / S.maxhp) * 100) + "%";
+      document.getElementById("st-score").textContent = S.score + " / 100";
+      document.getElementById("st-moves").textContent = S.moves;
+      var secs = Math.max(0, Math.floor(((S.endedAt || Date.now()) - S.startedAt) / 1000));
+      document.getElementById("st-time").textContent = Math.floor(secs / 60) + ":" + ("0" + (secs % 60)).slice(-2);
+      document.getElementById("st-shards").textContent = S.shards + " of 3";
+      for (var i = 0; i < 3; i++) {
+        document.getElementById("slot-" + i).className = "shard-slot" + (i < S.shards ? " got" : "");
+      }
+      document.getElementById("moonphase").textContent = ["○ ○ ○", "● ○ ○", "● ● ○", "● ● ●"][S.shards];
+    }
+    function renderInv() {
+      var ul = document.getElementById("inv-list");
+      ul.innerHTML = "";
+      if (!S.inv.length) {
+        var li = document.createElement("li");
+        li.className = "empty"; li.textContent = "Empty — for now. The night provides.";
+        ul.appendChild(li); return;
+      }
+      S.inv.forEach(function (k) {
+        var li2 = document.createElement("li");
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = "· " + ITEMS[k].name;
+        b.setAttribute("aria-label", "Examine " + ITEMS[k].name);
+        b.addEventListener("click", function () { submitCmd("examine " + k); });
+        li2.appendChild(b); ul.appendChild(li2);
+      });
+    }
+    function renderNpc() {
+      var body = document.getElementById("npc-body");
+      var npc = npcHere();
+      body.innerHTML = "";
+      if (!npc) {
+        var p = document.createElement("p");
+        p.className = "none";
+        p.textContent = "No one. Only the wind, and the feeling of being read about in a book somewhere.";
+        body.appendChild(p); return;
+      }
+      var img = document.createElement("img");
+      img.className = "portrait"; img.src = npc.img; img.alt = "Portrait of " + npc.name;
+      body.appendChild(img);
+      var who = document.createElement("p");
+      who.className = "who"; who.textContent = npc.name;
+      var small = document.createElement("small"); small.textContent = npc.title;
+      who.appendChild(small); body.appendChild(who);
+      if (S.lastLine && S.flags.lastNpc === npc.short) {
+        var says = document.createElement("p");
+        says.className = "says"; says.textContent = "“" + S.lastLine.replace(/^"|"$/g, "") + "”";
+        body.appendChild(says);
+      }
+      var act = document.createElement("div"); act.className = "npc-actions";
+      [["Talk", "talk to " + npc.short],
+       ["Ask about the moon", "ask " + npc.short + " about moon"],
+       ["Ask about shards", "ask " + npc.short + " about shard"]].forEach(function (pair) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "mini-btn"; b.textContent = pair[0];
+        b.addEventListener("click", function () { submitCmd(pair[1]); });
+        act.appendChild(b);
+      });
+      body.appendChild(act);
+    }
+    var MAP_POS = {
+      observatory: [8, 6], landing: [108, 6], bedroom: [208, 6],
+      library: [8, 62], foyer: [108, 62], kitchen: [208, 62],
+      patch: [8, 118], graveyard: [108, 118], chapel: [208, 118],
+      gates: [108, 174], crypt: [108, 216], vault: [208, 216]
+    };
+    var MAP_EDGES = [["observatory","landing"],["landing","bedroom"],["library","foyer"],["foyer","kitchen"],
+      ["patch","graveyard"],["graveyard","chapel"],["foyer","landing"],["graveyard","foyer"],["graveyard","gates"],
+      ["library","landing"],["kitchen","bedroom"],["patch","library"],["chapel","kitchen"],["graveyard","crypt"],["crypt","vault"]];
+    function renderMap() {
+      var svg = document.getElementById("map-svg");
+      var NS = "http://www.w3.org/2000/svg";
+      svg.innerHTML = "";
+      MAP_EDGES.forEach(function (e) {
+        var a = MAP_POS[e[0]], b = MAP_POS[e[1]];
+        var ln = document.createElementNS(NS, "line");
+        ln.setAttribute("x1", a[0] + 42); ln.setAttribute("y1", a[1] + 14);
+        ln.setAttribute("x2", b[0] + 42); ln.setAttribute("y2", b[1] + 14);
+        ln.setAttribute("class", "edge"); svg.appendChild(ln);
+      });
+      Object.keys(MAP_POS).forEach(function (k) {
+        var p = MAP_POS[k];
+        var r = document.createElementNS(NS, "rect");
+        r.setAttribute("x", p[0]); r.setAttribute("y", p[1]);
+        r.setAttribute("width", 84); r.setAttribute("height", 28); r.setAttribute("rx", 5);
+        r.setAttribute("class", "roombox" + (S.room === k ? " here" : (S.visited[k] ? "" : " unseen")));
+        svg.appendChild(r);
+        var t = document.createElementNS(NS, "text");
+        t.setAttribute("x", p[0] + 42); t.setAttribute("y", p[1] + 18);
+        t.textContent = S.visited[k] ? shortName(k) : "? ? ?";
+        svg.appendChild(t);
+      });
+    }
+    function shortName(k) {
+      return { gates: "Gates", graveyard: "Graveyard", patch: "Patch", chapel: "Chapel", foyer: "Foyer",
+        library: "Library", kitchen: "Kitchen", landing: "Landing", observatory: "Observatory",
+        bedroom: "Bedroom", crypt: "Crypt", vault: "Vault" }[k];
+    }
+    function renderChips() {
+      var box = document.getElementById("chips");
+      box.innerHTML = "";
+      var chips = [];
+      var room = ROOMS[S.room];
+      Object.keys(room.exits).forEach(function (d) { chips.push(["go " + d, d, true]); });
+      visibleItems().forEach(function (k) { chips.push(["take " + ITEMS[k].name, "take " + k, false]); });
+      var npc = npcHere();
+      if (npc) chips.push(["talk to " + npc.name, "talk to " + npc.short, false]);
+      if (S.room === "crypt" && !dark()) chips.push(["open sarcophagus", "open sarcophagus", false]);
+      if (S.room === "crypt" && S.flags.sarcophagusOpen && !S.flags.cryptShard && S.flags.skeletonDead) chips.push(["take shard", "take shard", false]);
+      if (S.room === "observatory" && S.shards > 0) chips.push(["place shards in the cradle", "place shards", false]);
+      if (S.room === "library") { chips.push(["search shelves", "search shelves", false]); chips.push(["read grimoire", "read spellbook", false]); }
+      if (S.room === "kitchen") { chips.push(["open drawer", "open drawer", false]); chips.push(["eat soup", "eat soup", false]); }
+      if (S.room === "bedroom") chips.push(["open dresser", "open dresser", false]);
+      if (S.room === "chapel") chips.push(["ring bell", "ring bell", false]);
+      if (inCombat()) {
+        chips.push(["attack the skeleton", "attack", false]);
+        if (S.flags.spell) chips.push(["cast ember", "cast ember", false]);
+        chips.push(["flee up the stairs", "flee", false]);
+      }
+      chips.push(["look", "look", false]);
+      if (!S.over) chips.push(["hint", "hint", false]);
+      chips.slice(0, 10).forEach(function (c) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "chip" + (c[2] ? " dir" : "");
+        b.textContent = c[0];
+        b.addEventListener("click", function () { submitCmd(c[1]); });
+        box.appendChild(b);
+      });
+    }
+    function questState() {
+      return [
+        { label: "A shard grieved over — the Widow's keeping", done: !!S.flags.shardFrom_morwen,
+          active: !!(S.flags.met_morwen || has("locket") || S.visited.chapel || S.flags.locketGiven) },
+        { label: "A shard guarded — the crypt's sleeper", done: !!S.flags.shardFrom_crypt,
+          active: !!(S.visited.crypt || S.flags.sarcophagusOpen || S.flags.skeletonDead) },
+        { label: "A shard enthroned — the King's toll", done: !!S.flags.shardFrom_king,
+          active: !!(S.flags.kingMet || S.visited.vault || S.flags.vaultUnlocked) },
+        { label: "Hang the moon — the observatory cradle", done: !!S.won, active: S.shards >= 3 }
+      ];
+    }
+    function renderQuests() {
+      var ul = document.getElementById("quest-list");
+      if (!ul) return;
+      ul.innerHTML = "";
+      questState().forEach(function (q) {
+        var li = document.createElement("li");
+        li.className = q.done ? "done" : (q.active ? "active" : "");
+        var m = document.createElement("span");
+        m.className = "qm"; m.textContent = q.done ? "●" : (q.active ? "◐" : "○");
+        var t = document.createElement("span"); t.textContent = q.label;
+        li.appendChild(m); li.appendChild(t); ul.appendChild(li);
+      });
+      var note = document.getElementById("quest-note");
+      if (note) {
+        note.innerHTML = S.won ? "The moon is hung, the wedding danced. Blackroot thanks you."
+          : S.shards >= 3 ? "All three shards hum in your pack. The <b>observatory cradle</b> is waiting — <b>place shards</b>."
+          : "Three shards, three keepers. Type <b>hint</b> in the terminal whenever the night has you stuck.";
+      }
+    }
+    function renderAll() { renderVitals(); renderInv(); renderNpc(); renderMap(); renderChips(); renderQuests(); }
+
+    /* ================= game events ================= */
+    function gainShard(source) {
+      S.shards += 1; S.flags["shardFrom_" + source] = true; addScore(20, "Moon shard recovered");
+      snd("shard");
+      print("★ MOON SHARD RECOVERED (" + S.shards + " of 3) — a piece of the sky remembers being whole. (+20 points)", "good");
+      if (S.shards === 3) print("You hold the whole broken moon in three pieces. The observatory cradle is waiting, upstairs. Go — the night can feel its ending coming.", "win");
+      renderAll();
+    }
+    function gameOver() {
+      S.over = true; S.endedAt = Date.now(); snd("die");
+      printSeq([
+        ["The dark closes over Blackroot like a lid.", "bad"],
+        ["Somewhere, a cat sighs. Somewhere, a widow turns back to her window. The clocks stay at 11:47, and the rain does not fall.", "story"],
+        ["YOU HAVE DIED — but Halloween is patient, and so is this page. Score: " + S.score + " / 100, in " + S.moves + " moves.", "win"],
+        ["Type RESTART to walk through the gates again.", "sys"]
+      ], 420);
+      document.getElementById("cmd").placeholder = "Type \"restart\" to try again…";
+    }
+    function winGame() {
+      S.won = true; S.over = true; S.endedAt = Date.now(); snd("win");
+      var mins = Math.max(1, Math.round((S.endedAt - S.startedAt) / 60000));
+      var secsTotal = Math.max(0, Math.floor((S.endedAt - S.startedAt) / 1000));
+      var clock = Math.floor(secsTotal / 60) + ":" + ("0" + (secsTotal % 60)).slice(-2);
+      var rank = S.score >= 100 ? "MOON-MENDER, FIRST CLASS" : S.score >= 80 ? "MOON-MENDER" : S.score >= 60 ? "FRIEND OF THE NIGHT" : "ACCIDENTAL SAVIOUR";
+      printSeq([
+        ["You set the three shards into the crescent cradle. They fit like a sentence finding its verb.", "story"],
+        ["Light — real moonlight, silver as a held note — pours through the dome. Above Blackroot, the sky assembles itself: the moon, whole, shrugging off a hundred years like a coat.", "win"],
+        ["Below, in the chapel, a bell begins to ring — once, twice — rung by hands that are finally, finally allowed to finish something. In the chapel the rain lands, all at once, a century of weather arriving like applause.", "story"],
+        ["In the vault, very faintly, you hear a carved voice say: '…FINE. IT IS A LOVELY MOON. I ALWAYS SAID SO.'", "king"],
+        ["And in the graveyard chapel, a wedding completes itself in eleven minutes of moonlight, a hundred years late and exactly on time.", "story"],
+        ["★ THE NIGHT IS MENDED ★  Final score: " + S.score + " / 100 · " + S.moves + " moves · " + clock + " in the night (about " + mins + " minute(s)). Title earned: " + rank + ".", "win"],
+        ["Thank you for resurrecting the MUD. Type RESTART to haunt again — or simply close the gates behind you.", "sys"]
+      ], 650);
+      document.getElementById("cmd").placeholder = "Type \"restart\" to haunt again…";
+      renderAll();
+    }
+
+    /* ================= combat ================= */
+    function inCombat() { return S.room === "crypt" && !!S.flags.skeletonAwake && !S.flags.skeletonDead; }
+    function skeletonTurn() {
+      if (!inCombat() || S.over) return;
+      var dmg = 2 + Math.floor(Math.random() * 4);
+      S.hp -= dmg; snd("hurt");
+      print("The Barrow Skeleton strikes with a rusty sabre — " + dmg + " damage. (Health: " + Math.max(0, S.hp) + "/" + S.maxhp + ")", "bad");
+      renderVitals();
+      if (S.hp <= 0) gameOver();
+    }
+    function attackSkeleton(verb) {
+      if (!inCombat()) { print("There is nothing here that requires violence. The night appreciates the restraint."); return; }
+      var dmg, line;
+      if (verb === "cast") {
+        dmg = 7 + Math.floor(Math.random() * 5);
+        line = "You speak the word from the grimoire and EMBER blooms in your palm — you fling it into the skeleton's ribs for " + dmg + " damage. The bones come away smelling of bonfire night.";
+      } else if (has("dagger")) {
+        dmg = 5 + Math.floor(Math.random() * 5);
+        line = "The silver dagger sings its quarter-tone — you strike for " + dmg + " damage. Where silver touches, the dead remember being finished.";
+      } else {
+        dmg = 2 + Math.floor(Math.random() * 3);
+        line = "You punch a hundred-year-old skeleton for " + dmg + " damage. Your hand regrets everything. Its skull does not.";
+      }
+      S.enemyHp -= dmg; snd("hit");
+      print(line, dmg >= 7 ? "good" : "");
+      if (S.enemyHp <= 0) {
+        S.flags.skeletonDead = true; S.flags.skeletonAwake = false;
+        printSeq([
+          ["The Barrow Skeleton stops. Looks down at itself, coming apart like a sentence at its final clause.", "story"],
+          ["'OH,' it says, in a voice like a closing door. 'OH. IS IT MIDNIGHT? IS SHE — TELL HER THE AISLE IS — '", "npc"],
+          ["It folds gently into the sarcophagus and is, at last, only bones. In the silk beneath it: a MOON SHARD, patient as a held hand.", "story"],
+          ["(Take the shard: TAKE SHARD.)", "sys"]
+        ], 380);
+        renderChips();
+      } else {
+        print("The skeleton reels — it has perhaps " + Math.ceil(S.enemyHp / 5) + " fifths of a haunting left in it.", "sys");
+        skeletonTurn();
+      }
+    }
+
+    /* ================= hints & errands ================= */
+    function getHint() {
+      if (S.over) return S.won ? "The night is mended. There is nothing left to hint at — only to remember fondly. RESTART, if you miss the dark."
+        : "The night took you, this time. Type RESTART — Blackroot is patient, and everything you learned tonight, you keep.";
+      if (S.shards >= 3) return S.room === "observatory"
+        ? "You are standing in front of the cradle with the whole broken moon in your pack. Type: PLACE SHARDS."
+        : "You hold all three shards. The cradle waits in the observatory: from the foyer go UP, then WEST. Then PLACE SHARDS.";
+      if (dark()) return "It is too dark in the crypt to do anything brave. The PUMPKIN LANTERN burns in the pumpkin patch — west of the graveyard. Take it, then come back down.";
+      if (inCombat()) {
+        if (has("dagger") || S.flags.spell) return "The Captain is awake and furious. ATTACK" + (S.flags.spell ? " or CAST EMBER" : "") + " — silver and ember both argue well with the dead. Low on health? The kitchen soup mends, but you'll have to FLEE up first.";
+        return "You are fighting a century-old swordsman with your bare hands. FLEE up the stairs, then arm yourself: the SILVER DAGGER sleeps in the kitchen drawer, and the EMBER spell in the library grimoire.";
+      }
+      if (!S.flags.shardFrom_morwen) {
+        if (S.flags.locketGiven) return "Morwen has her locket back — give her a breath. Her shard is already on its way into your palm.";
+        if (has("locket")) return "You carry Morwen's locket. She waits in the CHAPEL, east of the graveyard. GIVE LOCKET TO MORWEN — and mend something smaller than the night.";
+        if (S.room === "bedroom") return S.flags.dresserOpen ? "The locket lies in the open dresser drawer, gleaming. TAKE LOCKET." : "The tall dresser against the wall keeps its drawers shut like promises. OPEN DRESSER.";
+        if (S.flags.dresserOpen) return "The dresser stands open upstairs and the locket is still in it. Master bedroom: foyer UP, landing EAST. TAKE LOCKET.";
+        return "The Widow's shard is earned, not taken: her lost LOCKET sleeps in the master bedroom DRESSER (foyer, up the stairs, east). Fetch it, then bring it to her in the chapel, east of the graveyard.";
+      }
+      if (!S.flags.shardFrom_crypt) {
+        if (!has("lantern")) return "The crypt shard sleeps in total darkness. First: the PUMPKIN LANTERN, in the pumpkin patch west of the graveyard. The dark down there has teeth and seniority.";
+        if (S.room === "crypt") {
+          if (S.flags.sarcophagusOpen && S.flags.skeletonDead) return "The Captain rests, and his shard glitters in the sarcophagus silk. TAKE SHARD.";
+          return "The white sarcophagus in the centre of the crypt. OPEN SARCOPHAGUS — and be ready: its tenant objects to visitors. Silver or ember settles it.";
+        }
+        if (!has("dagger") && !S.flags.spell) return "Before you wake the crypt's sleeper, arm yourself: SILVER DAGGER in the kitchen drawer (east of the foyer), or learn EMBER from the grimoire in the library (west). Both is best.";
+        return "Down, then: the crypt stairs hide behind the fallen angel in the graveyard (DOWN). OPEN the sarcophagus, settle its captain, TAKE the shard.";
+      }
+      if (!S.flags.shardFrom_king) {
+        if (S.flags.kingShard) return "The King has paid his toll — his shard is yours. One breath more and it is in your pack.";
+        if (!has("key") && !S.flags.vaultUnlocked) {
+          if (S.flags.keyFound) return "The brass key sits on the disturbed library shelf, pumpkin-bowed and patient. TAKE KEY — the vault door in the crypt wants exactly that key.";
+          return "The King's vault is locked with a brass fist of a lock. Its KEY hides in the LIBRARY, west of the foyer: SEARCH THE SHELVES by the reading desk.";
+        }
+        if (S.room === "vault") return has("candy")
+          ? "The King is enthroned and the candy corn is in your pack. GIVE CANDY TO KING — no riddle, no toll, one knighthood included."
+          : "The King demands his toll: answer the RIDDLE (ask him about it — and think about what the living build for the dead, buy, and never see used), or fetch the CANDY CORN from the kitchen shelf.";
+        return "The King waits in his vault: crypt (down from the graveyard), then EAST through the door your brass key opens. Pay his toll with CANDY CORN from the kitchen — or answer his riddle.";
+      }
+      return "Every shard is yours. The observatory cradle, upstairs and west, is the last sentence of the night: PLACE SHARDS.";
+    }
+    function questText() {
+      print("— THE NIGHT'S ERRANDS —", "room");
+      questState().forEach(function (q) {
+        print((q.done ? "● done — " : q.active ? "◐ afoot — " : "○ undone — ") + q.label + ".", q.done ? "good" : "sys");
+      });
+      print("Shards: " + S.shards + " of 3 · Score: " + S.score + " / 100. Type HINT for your next step.", "sys");
+    }
+
+    /* ================= parser ================= */
+    function move(dir) {
+      var room = ROOMS[S.room];
+      var dest = room.exits[dir];
+      if (!dest) { print("You can't go that way. The house has opinions about its own floorplan."); return; }
+      if (S.room === "crypt" && dest === "vault" && !S.flags.vaultUnlocked) {
+        if (has("key")) {
+          S.flags.vaultUnlocked = true; snd("take");
+          print("The brass key turns like it was oiled yesterday. The iron-bound door swings wide on a century of held breath.");
+        } else {
+          print("Locked. The brass lock the size of a fist regards you with professional satisfaction. You need a key — a big, brass, pumpkin-bowed one.");
+          return;
+        }
+      }
+      if (inCombat() && dir !== "up") {
+        print("The Barrow Skeleton bars your way, sabre raised. FLEE upward, or finish this.");
+        return;
+      }
+      if (inCombat() && dir === "up") {
+        print("You scramble up the crypt stairs, bones clattering behind you. The skeleton does not follow — its grudge has a floor plan.");
+        S.room = dest; S.visited[dest] = true; describeRoom(); return;
+      }
+      S.room = dest; S.visited[dest] = true; snd("cmd");
+      if (dest === "vault" && !S.flags.kingMet) {
+        S.flags.kingMet = true;
+        describeRoom();
+        setTimeout(function () { say(NPCS.king, rotate(NPCS.king.greet, "king")); S.flags.lastNpc = "king"; renderNpc(); }, 500);
+        return;
+      }
+      describeRoom();
+    }
+
+    function doExamine(target) {
+      if (!target) { describeRoom(); return; }
+      var npc = npcByName(target);
+      if (npc && npc.room === S.room) {
+        var looks = {
+          grimalkin: "Grimalkin: black as the space between stars, green-eyed, wearing a crescent-moon collar and the expression of a judge who has already decided and is now just being polite about it.",
+          morwen: "Widow Morwen: translucent at the edges, solid at the heart. Her wedding dress is immaculate; a century of waiting hangs on her like the suspended rain. Over her heart, something glows faintly through the silk.",
+          king: "The Pumpkin King: nine feet of vine, velvet and grievance, crowned in cobwebbed gold. Candlelight burns inside his carved head. Through the vines of his chest, something glows — moon-pale, and not his."
+        };
+        print(looks[npc.short] || npc.name + " regards you.");
+        return;
+      }
+      var ik = findItem(target);
+      if (ik && (has(ik) || itemVisibleHere(ik))) { print(ITEMS[ik].desc); return; }
+      if (target === "shard" || target === "moon shard") {
+        print(S.shards ? "Moon shards recovered: " + S.shards + " of 3. Each one hums a different note of the same chord." : "You have no moon shard yet. Three are hidden in Blackroot: one grieved over, one guarded, one enthroned.");
+        return;
+      }
+      var room = ROOMS[S.room];
+      if (room.scenery && room.scenery[target]) { print(room.scenery[target], "story"); return; }
+      var keys = Object.keys(room.scenery || {});
+      for (var i = 0; i < keys.length; i++) {
+        if (target.indexOf(keys[i]) !== -1 || keys[i].indexOf(target) !== -1) { print(room.scenery[keys[i]], "story"); return; }
+      }
+      print("You see no \"" + target + "\" here worth examining. The night is full of things; that is not one of them.");
+    }
+
+    function doTake(target) {
+      if (!target) { print("Take what? The night offers much; be specific."); return; }
+      if (target === "shard" || target === "moon") {
+        if (S.room === "crypt" && S.flags.sarcophagusOpen && S.flags.skeletonDead && !S.flags.cryptShard) {
+          S.flags.cryptShard = true; print("You lift the moon shard from the sarcophagus silk. It is cool as rainwater and twice as welcome.");
+          gainShard("crypt"); return;
+        }
+        print("There is no loose shard here to take. Shards come from the grieved, the guarded, and the enthroned.");
+        return;
+      }
+      var ik = findItem(target);
+      if (!ik) { print("You can't take that. Some things are load-bearing."); return; }
+      if (has(ik)) { print("You already carry the " + ITEMS[ik].name + "."); return; }
+      if (!itemVisibleHere(ik)) { print("There is no " + ITEMS[ik].name + " here."); return; }
+      S.inv.push(ik); S.flags["taken_" + ik] = true;
+      if (ik === "key") S.flags.keyTaken = true;
+      if (ik === "dagger") S.flags.daggerTaken = true;
+      addScore(ITEMS[ik].points, "Took the " + ITEMS[ik].name);
+      snd("take");
+      print(ITEMS[ik].takeLine);
+      renderAll();
+    }
+
+    function doGive(itemWord, npcWord) {
+      var ik = findItem(itemWord);
+      if (!ik || !has(ik)) { print("You aren't carrying any \"" + itemWord + "\" to give."); return; }
+      var npc = npcByName(npcWord) || npcHere();
+      if (!npc || npc.room !== S.room) { print("There's no one here by that name to give it to."); return; }
+      S.inv.splice(S.inv.indexOf(ik), 1);
+      if (npc === NPCS.morwen && ik === "locket") {
+        S.flags.locketGiven = true;
+        printSeq([
+          ["You hold out the silver locket. The suspended rain, all at once, leans toward it.", "story"],
+          ["Morwen takes it in both translucent hands. The clasp opens — two tiny portraits, and a painted moon. 'He kept it,' she whispers. 'All this time, in a drawer, he kept us facing each other.'", "npc"],
+          ["Then, from over her heart, she draws out a crescent of silver light and presses it into your palm. 'Mine to give, at last, gladly. Mend the night, friend. I have a wedding to finish.'", "npc"]
+        ], 420);
+        setTimeout(function () { gainShard("morwen"); }, 1300);
+        return;
+      }
+      if (npc === NPCS.king && ik === "candy") {
+        S.flags.candyGiven = true; S.flags.kingShard = true;
+        printSeq([
+          ["You open the pouch of candy corn. The smell — pure, tri-coloured, century-aged — rolls across the vault like a coronation.", "story"],
+          ["The Pumpkin King descends from his throne with the speed of weather. 'THE TRIBUTE. THE ANCIENT AND HONOURABLE TRIBUTE.' He takes the pouch in both vine-hands, almost gently. 'A king keeps his bargains. It is the only thing that separates us from furniture.'", "king"],
+          ["He reaches into his own chest — through the vines, past the candle — and draws out a crescent of moonlight. 'Take it. Take it before I write a poem about it. KNIGHTHOOD ALSO. YOU ARE SIR MORSEL NOW. GO.'", "king"]
+        ], 420);
+        setTimeout(function () { gainShard("king"); }, 1300);
+        return;
+      }
+      S.inv.push(ik); // not accepted — hand it back conceptually
+      if (npc === NPCS.grimalkin) say(npc, "'No hands,' says Grimalkin, displaying his paws. 'It is my great tragedy and my entire personality.'");
+      else if (npc === NPCS.morwen) print("Morwen shakes her head softly. 'Not mine, friend. But thank you for the shape of the thought.'");
+      else say(npc, "'The throne declines,' says the King. 'The throne wants CANDY, or a RIDDLE answered. The throne is extremely clear on this.'");
+    }
+
+    function doAsk(npc, topic) {
+      if (!npc || npc.room !== S.room) { print("There's no one here by that name to ask."); return; }
+      S.flags.lastNpc = npc.short;
+      if (npc === NPCS.king && !S.flags.kingMet) S.flags.kingMet = true;
+      var t = (topic || "").toLowerCase();
+      var key = null;
+      Object.keys(npc.topics).forEach(function (k) { if (t.indexOf(k) !== -1) key = k; });
+      if (npc === NPCS.king && (t.indexOf("shard") !== -1 || t.indexOf("riddle") !== -1)) {
+        if (S.flags.kingShard) { say(npc, "'You HAVE my shard, Sir Morsel. Go and hang the moon back up. And leave a candle in the window for your king. Sentiment. Ignore me.'"); return; }
+        say(npc, npc.topics.riddle);
+        S.flags.riddleActive = true;
+        print("(Type your answer as a command — e.g. just type: coffin. Or bring the King candy corn instead; he pretends not to prefer it.)", "sys");
+        return;
+      }
+      if (!key) { say(npc, rotate(npc.fallback, npc.short + "_fb")); return; }
+      say(npc, npc.topics[key]);
+    }
+
+    function doTalk(npc) {
+      if (!npc || npc.room !== S.room) { print("There's no one here by that name. The portraits decline to comment."); return; }
+      S.flags.lastNpc = npc.short;
+      if (npc === NPCS.king && !S.flags.kingMet) S.flags.kingMet = true;
+      if (npc === NPCS.king && S.flags.riddleActive) {
+        say(npc, "'WELL?' booms the King. 'The riddle stands between us like a very small fence: the maker doesn't need it, the buyer doesn't use it, the user cannot see it. ANSWER, morsel — or produce candy.'");
+        return;
+      }
+      say(npc, rotate(npc.greet, npc.short));
+      if (!S.flags["met_" + npc.short]) {
+        S.flags["met_" + npc.short] = true;
+        var topics = npc === NPCS.grimalkin ? "the MOON, the KING, MORWEN, the LOCKET, the KEY, the CRYPT" :
+          npc === NPCS.morwen ? "the MOON, her LOCKET, the KING, her CAPTAIN, the WEDDING" :
+          "the MOON, his SHARD, the RIDDLE, CANDY";
+        print("(Try: ASK " + npc.short.toUpperCase() + " ABOUT … — " + topics + ".)", "sys");
+      }
+    }
+
+    function helpText() {
+      print("— HOW TO PLAY —", "room");
+      print("Move: NORTH / SOUTH / EAST / WEST / UP / DOWN (or N, S, E, W, U, D).", "sys");
+      print("Look: LOOK · EXAMINE <thing> · SEARCH <place> · READ <book>.", "sys");
+      print("Items: TAKE <item> · DROP <item> · INVENTORY (I) · OPEN <thing>.", "sys");
+      print("People: TALK TO <name> · ASK <name> ABOUT <topic> · GIVE <item> TO <name>.", "sys");
+      print("Trouble: ATTACK · CAST EMBER · FLEE. Snacks: EAT SOUP (kitchen) restores health.", "sys");
+      print("Stuck: HINT gives your next step; QUEST lists the night's errands. LISTEN and SMELL work everywhere — the house rewards attention.", "sys");
+      print("Goal: recover 3 MOON SHARDS, then PLACE SHARDS in the observatory cradle.", "sys");
+      print("Meta: SCORE lists where your points came from · RESTART. ↑/↓ recall earlier commands; Tab completes a suggestion.", "sys");
+    }
+
+    var cmdHistory = [], histIdx = -1;
+    function processCommand(raw) {
+      var input = raw.trim();
+      if (!input) return;
+      print(input, "echo");
+      if (cmdHistory[cmdHistory.length - 1] !== input) cmdHistory.push(input);
+      histIdx = cmdHistory.length;
+      hideAc();
+      if (S.over) {
+        if (/^restart$/i.test(input)) { restartGame(); }
+        else print("The night is over — for now. Type RESTART to begin again.", "sys");
+        return;
+      }
+      S.moves += 1;
+
+      var cmd = input.toLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ").trim();
+
+      /* The King's riddle swallows answers — even uninvited ones:
+         a bare answer spoken in the vault counts, riddle posed or not. */
+      if (S.room === "vault" && !S.flags.kingShard) {
+        var ans = cmd.replace(/^(the answer is|answer is|answer|say|it is|it's)\s+/, "").replace(/^(a|an|the)\s+/, "");
+        if (ans === "coffin" || cmd.indexOf("coffin") !== -1) {
+          var wasPosed = !!S.flags.riddleActive;
+          S.flags.riddleActive = false; S.flags.kingShard = true;
+          printSeq([
+            [wasPosed ? "'…COFFIN,' says the Pumpkin King, very quietly, and all his candlelight stands still."
+                      : "'— COFFIN,' you say, before he has even finished posing it, and the Pumpkin King's carved grin falters. '…I WAS GETTING TO THAT ONE,' he says, very quietly.", "king"],
+            ["'A hundred years I have asked, and the pumpkins answered “silence” and the crows answered “caw”.' He reaches into his chest and draws out the crescent of moonlight. 'The toll is paid, morsel. Take it. TELL NO ONE I LOOK PLEASED.'", "king"]
+          ], 420);
+          setTimeout(function () { gainShard("king"); }, 900);
+          renderAll(); return;
+        }
+        if (S.flags.riddleActive && !/^(talk|ask|look|go|north|south|east|west|up|down|inventory|help|score|hint|quest)/.test(cmd) && cmd.split(" ").length <= 3) {
+          S.flags.riddleWrong = (S.flags.riddleWrong || 0) + 1;
+          if (S.flags.riddleWrong >= 2) {
+            say(NPCS.king, "'" + input.toUpperCase() + "?' Wrong again, Sir Morsel. Attend, for the throne is merciful: carpenters BUILD me and are glad to be rid of me. The grieving BUY me and never use me. I am USED in the dark, underground, by someone past all seeing. One more look at the crypt's centrepiece will tell you my name.");
+          } else {
+            say(NPCS.king, "'" + input.toUpperCase() + "?' The King shakes his great carved head, delighted and appalled. 'WRONG. Wrong in a way that will be sung. Think, morsel: built but not needed, bought but not used, used but never SEEN.'");
+          }
+          renderAll(); return;
+        }
+      }
+
+      var tokens = cmd.split(" ");
+      var verb = tokens[0];
+      var rest = tokens.slice(1).join(" ");
+      var noArt = function (s) { return s.replace(/\b(the|a|an|to|about|with|on|in|into)\b/g, "").replace(/\s+/g, " ").trim(); };
+
+      if (DIRS[verb] && tokens.length === 1) { move(DIRS[verb]); afterCommand(); return; }
+      if (verb === "go" || verb === "walk" || verb === "move") {
+        var d = DIRS[tokens[1]];
+        if (d) { move(d); } else print("Go where? The compass offers: north, south, east, west, up, down.");
+        afterCommand(); return;
+      }
+
+      switch (verb) {
+        case "look": case "l": describeRoom(); break;
+        case "examine": case "x": case "inspect": case "lookat": doExamine(noArt(rest)); break;
+        case "read": {
+          var rk = findItem(noArt(rest));
+          if (rk === "spellbook" && (has("spellbook") || itemVisibleHere("spellbook"))) {
+            if (!has("spellbook")) { S.inv.push("spellbook"); S.flags["taken_spellbook"] = true; print("You pick up the grimoire first — it clearly expects to be carried."); }
+            if (!S.flags.spell) {
+              S.flags.spell = true; addScore(10, "Learned the Ember spell"); snd("take");
+              printSeq([
+                ["You read the page headed 'EMBER, FOR BEGINNERS & THE DESPERATE'. The words arrange themselves in your head like furniture in a room you suddenly own.", "story"],
+                ["★ SPELL LEARNED: EMBER. In a fight, CAST EMBER to argue with the dead in their least favourite language: fire. (+10 points)", "good"]
+              ], 380);
+            } else print("You have already learned EMBER. The page has moved on to a chapter called 'SOUP, ADVANCED', which you decide can wait.");
+          } else if (S.room === "gates" && noArt(rest).indexOf("gate") !== -1) print("Scratched into the iron: 'THE NIGHT IS ONLY PAUSED.' Cheerful. Optimistic. Carved by someone with a knife and faith.");
+          else print("There's nothing here to read by that name. The library, west of the foyer, overflows with reading matter.");
+          break;
+        }
+        case "search": {
+          var t = noArt(rest);
+          if (S.room === "library" && (t.indexOf("shelf") !== -1 || t.indexOf("shelve") !== -1 || t.indexOf("book") !== -1 || t === "")) {
+            if (!S.flags.keyFound) {
+              S.flags.keyFound = true; snd("take");
+              print("You search the disturbed shelf. Behind 'On The Keeping Of Moons' — where else — sits a BRASS KEY, pumpkin-bowed, the size of a child's hand. (TAKE KEY.)");
+            } else print("The shelf holds only books and one perfect key-shaped absence.");
+          } else if (S.room === "kitchen" && t.indexOf("drawer") !== -1) {
+            print("The drawer, searched thoroughly, contains: one silver dagger (ominous), forty corks (archived), and a label reading 'BREAK GLASS IN CASE OF ANCESTORS'.");
+            if (!S.flags.drawerOpen) { S.flags.drawerOpen = true; print("You leave the drawer open. The dagger gleams. (TAKE DAGGER.)"); }
+          } else if (S.room === "patch" && (t.indexOf("vine") !== -1 || t.indexOf("pumpkin") !== -1)) {
+            print("Among the vines: pumpkins, more pumpkins, and the philosophical realisation that you cannot search a pumpkin patch so much as interview it.");
+          } else if (S.room === "crypt" && t.indexOf("sarcophagus") !== -1) {
+            print("You search the sarcophagus without opening it, which the sarcophagus experiences as a compliment and you experience as pointless. Try OPEN SARCOPHAGUS.");
+          } else print("You search the " + (t || "area") + ". Dust, mostly. Historic, haunted dust.");
+          break;
+        }
+        case "open": {
+          var ot = noArt(rest);
+          if (S.room === "kitchen" && ot.indexOf("drawer") !== -1) {
+            if (S.flags.drawerOpen) print("The drawer is already open, displaying its silverware and its agenda.");
+            else { S.flags.drawerOpen = true; snd("cmd"); print("You open the kitchen drawer. Inside, among corks and string, lies a SILVER DAGGER with a crescent-moon pommel. Of course there is. (TAKE DAGGER.)"); }
+          } else if (S.room === "bedroom" && ot.indexOf("dresser") !== -1 || S.room === "bedroom" && ot.indexOf("drawer") !== -1) {
+            if (S.flags.dresserOpen) print("The dresser drawer stands open, empty of everything but significance.");
+            else { S.flags.dresserOpen = true; snd("cmd"); print("The crescent-handled drawer glides open. On a bed of black velvet lies a SILVER LOCKET. A hundred years it has waited in the dark, patient as a held note. (TAKE LOCKET.)"); }
+          } else if (S.room === "crypt" && ot.indexOf("sarcophagus") !== -1) {
+            if (dark()) { print("In this dark? You can't even see the sarcophagus. You can barely see your own intentions. Bring a light."); }
+            else if (S.flags.skeletonDead) { print("The sarcophagus is open and, mercifully, at rest. " + (S.flags.cryptShard ? "It holds nothing now but silk and closure." : "A MOON SHARD glitters in the silk. (TAKE SHARD.)")); }
+            else if (!S.flags.sarcophagusOpen) {
+              S.flags.sarcophagusOpen = true; S.flags.skeletonAwake = true;
+              S.enemyHp = 20;
+              printSeq([
+                ["You heave the marble lid aside —", "story"],
+                ["— and the occupant sits up. Captain Blackroot, a hundred years dead, sabre in hand, eye-sockets blazing with the specific fury of a groom stood up at his own wedding. He mistakes you for the King. He has been rehearsing this.", "bad"],
+                ["COMBAT. ATTACK" + (has("dagger") ? " with your silver dagger" : "") + (S.flags.spell ? ", CAST EMBER," : "") + " or FLEE up the stairs.", "sys"]
+              ], 400);
+              renderChips();
+            } else print("The sarcophagus gapes open, and its tenant is very much awake and holding a sabre. This remains a combat situation.");
+          } else if (S.room === "crypt" && (ot.indexOf("door") !== -1)) {
+            if (S.flags.vaultUnlocked) print("The vault door stands open, smugness fully discharged.");
+            else if (has("key")) { S.flags.vaultUnlocked = true; snd("take"); print("The brass key turns like it was oiled yesterday. The iron-bound door swings wide."); }
+            else print("Locked fast. The lock is brass, pumpkin-bowed, and patient.");
+          } else print("You open the " + (ot || "thing") + ". It is exactly as open as it needs to be, which is to say: that didn't do anything.");
+          break;
+        }
+        case "unlock": {
+          if (S.room === "crypt") {
+            if (S.flags.vaultUnlocked) print("Already unlocked. The door yawns east.");
+            else if (has("key")) { S.flags.vaultUnlocked = true; snd("take"); print("Click. The vault door unlocks with the deep satisfaction of a century-old punchline landing."); }
+            else print("You need the brass key. Locks remain unimpressed by optimism.");
+          } else print("Nothing here needs unlocking — or everything does, philosophically, but not mechanically.");
+          break;
+        }
+        case "take": case "get": case "grab": doTake(noArt(rest)); break;
+        case "drop": {
+          var dk = findItem(noArt(rest));
+          if (dk && has(dk)) {
+            S.inv.splice(S.inv.indexOf(dk), 1);
+            ITEMS[dk].home = S.room; S.flags["taken_" + dk] = false;
+            if (dk === "key") S.flags.keyTaken = false;
+            if (dk === "dagger") S.flags.daggerTaken = false;
+            print("You set down the " + ITEMS[dk].name + ". The room accepts custody.");
+          } else print("You aren't carrying that.");
+          break;
+        }
+        case "inventory": case "i": case "pack": {
+          if (!S.inv.length) print("Your pack is empty. You travel light, like a rumour.");
+          else print("You carry: " + S.inv.map(function (k) { return ITEMS[k].name; }).join(", ") + ".");
+          break;
+        }
+        case "eat": case "drink": {
+          var et = noArt(rest);
+          if (S.room === "kitchen" && (et.indexOf("soup") !== -1 || et === "")) {
+            if (S.soup <= 0) print("The cauldron is scraped clean. A century of soup, finished by you. The witch, wherever she is, just felt a disturbance.");
+            else {
+              S.soup -= 1;
+              var heal = Math.min(10, S.maxhp - S.hp);
+              S.hp += heal; snd("take");
+              print("You ladle out the pumpkin soup. It tastes like every good autumn at once. " + (heal > 0 ? "Health restored by " + heal + ". (" + S.hp + "/" + S.maxhp + ") " : "You were already whole; the soup approves anyway. ") + "(" + S.soup + " ladle(s) remain.)");
+            }
+          } else if (has("candy") && et.indexOf("candy") !== -1) {
+            S.inv.splice(S.inv.indexOf("candy"), 1);
+            S.hp = Math.min(S.maxhp, S.hp + 6);
+            print("You eat the century-old candy corn. It is sublime. It is also GONE — hopefully the King prefers riddles. (Health +6.)");
+          } else print("Nothing edible presents itself. The pumpkins look nervous.");
+          break;
+        }
+        case "give": {
+          var m = cmd.match(/give\s+(.+?)\s+to\s+(.+)/) || cmd.match(/(.+?)\s+to\s+(.+)/);
+          if (m) doGive(noArt(m[1]), noArt(m[2]));
+          else print("Give what, to whom? Try: GIVE LOCKET TO MORWEN.");
+          break;
+        }
+        case "talk": case "speak": {
+          var tw = noArt(rest).split(" ").pop();
+          doTalk(npcByName(tw) || npcHere());
+          break;
+        }
+        case "ask": {
+          var am = cmd.match(/ask\s+(.+?)\s+about\s+(.+)/);
+          if (am) doAsk(npcByName(noArt(am[1]).split(" ").pop()), am[2]);
+          else {
+            var aw = noArt(rest).split(" ").pop();
+            var an = npcByName(aw) || npcHere();
+            if (an) doTalk(an); else print("Ask whom? The room's conversationalists are limited but excellent.");
+          }
+          break;
+        }
+        case "attack": case "hit": case "fight": case "kill": attackSkeleton("attack"); break;
+        case "cast": {
+          var ct = noArt(rest);
+          if (ct.indexOf("ember") !== -1 || ct === "") {
+            if (!S.flags.spell) print("You make the gestures. Nothing happens, because you have not learned any spells. The library grimoire, however, is accepting students.");
+            else if (inCombat()) attackSkeleton("cast");
+            else { print("You kindle a palmful of ember-light. It is beautiful, brief, and warms your hands. Somewhere in the patch, a pumpkin approves."); }
+          } else print("You don't know a spell by that name. You know EMBER, and EMBER only, and EMBER is enough.");
+          break;
+        }
+        case "flee": case "run": {
+          if (inCombat()) { print("You flee up the crypt stairs, heart doing percussion. The skeleton lets you go — its grudge has a floor plan."); S.room = "graveyard"; describeRoom(); }
+          else if (DIRS[tokens[1]]) move(DIRS[tokens[1]]);
+          else print("You flee in place, decoratively. Nothing here is currently worth fleeing from.");
+          break;
+        }
+        case "place": case "put": case "set": {
+          var pt = noArt(rest);
+          if (S.room === "observatory" && (pt.indexOf("shard") !== -1 || pt.indexOf("moon") !== -1 || pt === "")) {
+            if (S.shards >= 3) { winGame(); return; }
+            print("The crescent cradle has three sockets. You hold " + S.shards + " of 3 shards. The sky will not be mended by instalments — find them all: one grieved over (the Widow), one guarded (the crypt), one enthroned (the King).");
+          } else print("You place it exactly where it already was. A minimalist gesture.");
+          break;
+        }
+        case "ring": {
+          if (S.room === "chapel" && noArt(rest).indexOf("bell") !== -1 || S.room === "chapel" && rest === "") {
+            print("You pull the cracked rope. The bell gives out one soft, rusty note — a rehearsal for an ending. The suspended rain shivers. Morwen, beside you, closes her eyes like someone hearing their name called from very far away. 'Soon,' she says.");
+          } else print("There is no bell here to ring. The chapel keeps the only one, and it is saving itself.");
+          break;
+        }
+        case "pet": {
+          var pw = noArt(rest).split(" ").pop();
+          var pn = npcByName(pw) || npcHere();
+          if (pn === NPCS.grimalkin) print("You pet the cat. Grimalkin permits exactly four seconds of it, then relocates your hand with his teeth — gently, the way an editor rejects a manuscript he secretly liked.");
+          else if (pn === NPCS.morwen) print("Your hand passes through the Widow's shoulder like a rumour. She looks apologetic. 'It's the thought,' she says, 'that is corporeal.'");
+          else if (pn === NPCS.king) print("You reach up to pet the Pumpkin King. The candlelight in his eyes considers several laws. '…THE THRONE ACCEPTS TRIBUTE OF SCRITCHES,' he says finally, 'ON FESTIVALS ONLY. THIS IS NOTED.'");
+          else print("There is no one here to pet. You pet the night. The night is unmoved and also, somehow, warmer.");
+          break;
+        }
+        case "wait": case "z": print("You wait. The night, which has waited a hundred years, respects the solidarity."); break;
+        case "hint": case "hints": print("Hint — " + getHint(), "hintline"); snd("talk"); break;
+        case "quest": case "quests": case "objectives": case "objective": case "errands": questText(); break;
+        case "listen": {
+          var ear = {
+            gates: "Wind worries the iron gates. Somewhere north, a house is being a house, loudly, in the dark.",
+            graveyard: "Earth settling. Stone thinking. From the chapel, the memory of a bell; from below, water counting itself, drop by drop.",
+            patch: "A hundred pumpkins, growing — which, if you listen with your whole attention, sounds like a crowd holding its breath.",
+            chapel: "The suspended rain hums faintly against the air, each drop a note that hasn't landed in a century. Under it, a woman breathing, patiently, like the sea.",
+            foyer: "Stairs creaking in a slow, deliberate scale — a cat, playing the house like a piano, one paw at a time.",
+            library: "Pages turning themselves. A grimoire clearing its throat. Somewhere high in the stacks, a book falls asleep and snores in Latin.",
+            kitchen: "The soup, simmering its hundredth year, bubbling in a rhythm suspiciously like a lullaby. Copper pans tick as they cool — except they are not cooling.",
+            landing: "Behind the closed doors: wedding music, very quiet, played on instruments that may be mostly memory.",
+            observatory: "The telescope ticks as it tracks a moon that isn't there. Faithful machinery makes the loneliest sound in the world.",
+            bedroom: "Two champagne glasses, still fizzing upward at geological speed. The bed does not creak. It has never creaked. That is the saddest sound here: none.",
+            crypt: "Water counting itself, drop by drop. Stone. And the particular silence of the dead, which is not empty — it is occupied, and listening back.",
+            vault: "Candlelight in jars, whispering in a hundred stolen years. A vine throne creaks with opinions it is saving for you."
+          };
+          print(dark() ? "Breathing. Yours, and — patiently, like furniture — something else's." : (ear[S.room] || "The night, listening to itself."), "story");
+          break;
+        }
+        case "smell": {
+          var nose = {
+            kitchen: "Pumpkin soup, cinnamon, copper, and a jar somewhere sweet enough to bribe a king.",
+            crypt: "Stone, old roses, and the green smell of a door that has never been opened.",
+            patch: "Earth, leaf-mould, and candle-wax — one candle, burning a hundred years, smug about it.",
+            library: "Cinnamon and secrets, and paper older than the country it describes."
+          };
+          print(nose[S.room] || "Woodsmoke that isn't there, rain that hasn't fallen, and underneath it all: pumpkin.", "story");
+          break;
+        }
+        case "knock": {
+          if (S.room === "crypt" && !S.flags.vaultUnlocked) print("You knock on the iron-bound door. From beyond it, after a lordly pause, something knocks back — twice, regally, and with better timing.");
+          else if (S.room === "crypt" && S.flags.skeletonAwake && !S.flags.skeletonDead) print("You knock on the sarcophagus. The occupant knocks back with a sabre. Diplomacy has failed.");
+          else print("You knock. The house, which has had a century to practise, pretends not to be in.");
+          break;
+        }
+        case "xyzzy": case "plugh": {
+          if (!S.flags.xyzzy) {
+            S.flags.xyzzy = true;
+            printSeq([
+              ["You speak the old word, the first magic the text worlds ever taught.", "story"],
+              ["Nothing happens — and then, from the foyer, a cat's voice, grudgingly impressed: '…He knows the word. They never know the word.' Some doors only open in the heart, adventurer. This was one of them.", "cat"]
+            ], 380);
+          } else print("The word has done its work. The house keeps the memory of it, the way it keeps everything: completely, and at 11:47 PM.");
+          break;
+        }
+        case "score": {
+          print("Score: " + S.score + " / 100 · Moon shards: " + S.shards + " / 3 · Health: " + S.hp + "/" + S.maxhp + " · Moves: " + S.moves + ".", "sys");
+          if (S.scores.length) {
+            var agg = {}, order = [];
+            S.scores.forEach(function (e) { if (!agg[e[0]]) { agg[e[0]] = 0; order.push(e[0]); } agg[e[0]] += e[1]; });
+            order.forEach(function (k) { print("  · " + k + " — +" + agg[k], "sys"); });
+          } else print("No points yet. The night awards its first for the pumpkin lantern, west of the graveyard.", "sys");
+          break;
+        }
+        case "help": helpText(); break;
+        case "restart": restartGame(); return;
+        case "sound": soundOn = rest.indexOf("off") === -1; syncSoundBtn(); print("Sound " + (soundOn ? "on. The manor hums." : "off. The manor holds its breath."), "sys"); break;
+        default: {
+          var npc2 = npcHere();
+          if (npc2 && (verb === npc2.short || verb === "king" || verb === "cat" || verb === "widow")) { doTalk(npc2); break; }
+          print("The night doesn't understand \"" + input + "\". Try LOOK, TAKE, TALK, ASK, or type HELP.");
+        }
+      }
+      if (inCombat() && ["look", "search", "examine", "x", "hint", "score", "inventory", "i", "quest"].indexOf(verb) === -1 && verb !== "attack" && verb !== "cast" && verb !== "flee" && verb !== "run") {
+        /* hesitation is punished, gently */
+        if (Math.random() < 0.6) skeletonTurn();
+      }
+      afterCommand();
+    }
+
+    function afterCommand() {
+      renderAll();
+      if (!S.over && !inCombat() && Math.random() < 0.10) {
+        print(AMBIENT[Math.floor(Math.random() * AMBIENT.length)], "sys");
+      }
+      var input = document.getElementById("cmd");
+      input.focus({ preventScroll: true });
+    }
+
+    function restartGame() {
+      S = freshState();
+      logEl.innerHTML = "";
+      document.getElementById("cmd").placeholder = "Type a command — try \"look\" or \"north\"…";
+      intro();
+    }
+
+    /* ================= wiring & intro ================= */
+    function submitCmd(text) {
+      var input = document.getElementById("cmd");
+      input.value = "";
+      snd("cmd");
+      processCommand(text);
+      input.focus({ preventScroll: true });
+    }
+    document.getElementById("cmdform").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var input = document.getElementById("cmd");
+      var v = input.value;
+      input.value = "";
+      processCommand(v);
+    });
+    document.querySelectorAll(".pad button").forEach(function (b) {
+      b.addEventListener("click", function () { submitCmd(b.getAttribute("data-cmd")); });
+    });
+    document.getElementById("log").addEventListener("click", function () {
+      document.getElementById("cmd").focus({ preventScroll: true });
+    });
+
+    /* ---- command history & completion ---- */
+    var cmdInput = document.getElementById("cmd");
+    var acBox = document.getElementById("ac-list");
+    var acItems = [];
+    function hideAc() { acBox.hidden = true; acBox.innerHTML = ""; acItems = []; }
+    function acCandidates(prefix) {
+      var pool = ["look", "inventory", "hint", "quest", "help", "score", "listen", "smell", "wait"];
+      var room = ROOMS[S.room];
+      Object.keys(room.exits).forEach(function (d) { pool.push(d); });
+      Object.keys(room.scenery || {}).forEach(function (k) { pool.push("examine " + k); });
+      visibleItems().forEach(function (k) { pool.push("take " + k); pool.push("examine " + k); });
+      S.inv.forEach(function (k) { pool.push("examine " + k); pool.push("drop " + k); });
+      var npc = npcHere();
+      if (npc) {
+        pool.push("talk to " + npc.short);
+        ["moon", "shard", "king", "locket", "riddle", "candy"].forEach(function (t) { pool.push("ask " + npc.short + " about " + t); });
+        S.inv.forEach(function (k) { pool.push("give " + k + " to " + npc.short); });
+      }
+      if (S.room === "library") { pool.push("search shelves"); pool.push("read grimoire"); }
+      if (S.room === "kitchen") { pool.push("open drawer"); pool.push("eat soup"); pool.push("search drawer"); }
+      if (S.room === "bedroom") pool.push("open dresser");
+      if (S.room === "crypt" && !dark()) pool.push("open sarcophagus");
+      if (S.room === "chapel") pool.push("ring bell");
+      if (S.room === "observatory") pool.push("place shards");
+      if (inCombat()) { pool.push("attack"); pool.push("flee"); if (S.flags.spell) pool.push("cast ember"); }
+      if (S.flags.spell) pool.push("cast ember");
+      var out = [];
+      pool.forEach(function (c) { if (c.indexOf(prefix) === 0 && out.indexOf(c) === -1) out.push(c); });
+      return out.slice(0, 6);
+    }
+    function showAc() {
+      var v = cmdInput.value.trim().toLowerCase();
+      if (v.length < 2 || S.over) { hideAc(); return; }
+      acItems = acCandidates(v);
+      if (!acItems.length) { hideAc(); return; }
+      acBox.innerHTML = "";
+      var lab = document.createElement("span");
+      lab.className = "ac-label"; lab.textContent = "complete:";
+      acBox.appendChild(lab);
+      acItems.forEach(function (c) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "ac-item"; b.textContent = c;
+        b.addEventListener("mousedown", function (ev) {
+          ev.preventDefault();
+          cmdInput.value = c; hideAc(); cmdInput.focus({ preventScroll: true });
+        });
+        acBox.appendChild(b);
+      });
+      acBox.hidden = false;
+    }
+    cmdInput.addEventListener("input", showAc);
+    cmdInput.addEventListener("blur", function () { setTimeout(hideAc, 150); });
+    cmdInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowUp" && cmdHistory.length) {
+        ev.preventDefault(); hideAc();
+        histIdx = Math.max(0, (histIdx < 0 ? cmdHistory.length : histIdx) - 1);
+        cmdInput.value = cmdHistory[histIdx] || "";
+      } else if (ev.key === "ArrowDown" && cmdHistory.length) {
+        ev.preventDefault(); hideAc();
+        histIdx = Math.min(cmdHistory.length, histIdx + 1);
+        cmdInput.value = histIdx >= cmdHistory.length ? "" : cmdHistory[histIdx];
+      } else if (ev.key === "Tab" && !acBox.hidden && acItems.length) {
+        ev.preventDefault();
+        cmdInput.value = acItems[0]; hideAc();
+      } else if (ev.key === "Escape") {
+        hideAc();
+      }
+    });
+
+    /* ---- the night's clock (the manor's own stays at 11:47) ---- */
+    setInterval(function () {
+      if (S.over) return;
+      var secs = Math.max(0, Math.floor((Date.now() - S.startedAt) / 1000));
+      var el = document.getElementById("st-time");
+      if (el) el.textContent = Math.floor(secs / 60) + ":" + ("0" + (secs % 60)).slice(-2);
+    }, 1000);
+    function syncSoundBtn() {
+      var b = document.getElementById("btn-sound");
+      b.textContent = "Sound: " + (soundOn ? "on" : "off");
+      b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    }
+    document.getElementById("btn-sound").addEventListener("click", function () {
+      soundOn = !soundOn; syncSoundBtn();
+      if (soundOn) snd("take");
+    });
+    document.getElementById("btn-hint").addEventListener("click", function () { submitCmd("hint"); });
+    document.getElementById("btn-restart").addEventListener("click", function () { restartGame(); });
+    var modal = document.getElementById("help-modal");
+    document.getElementById("btn-help").addEventListener("click", function () { modal.classList.add("open"); });
+    document.getElementById("btn-help-close").addEventListener("click", function () { modal.classList.remove("open"); document.getElementById("cmd").focus({ preventScroll: true }); });
+    modal.addEventListener("click", function (ev) { if (ev.target === modal) modal.classList.remove("open"); });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") modal.classList.remove("open");
+      if (ev.key === "/" && document.activeElement !== document.getElementById("cmd")) {
+        ev.preventDefault(); document.getElementById("cmd").focus();
+      }
+    });
+
+    function intro() {
+      print("M U D w e e n", "room");
+      print("THE HAUNTED TEXT ADVENTURE, REBORN", "sys");
+      print("A text MUD, resurrected. Anno 1926 the clocks stopped; anno now, you arrive.", "sys");
+      print("On Halloween night, a hundred years ago, the Pumpkin King reached up and broke the moon — because it was outshining him at a wedding he wasn't invited to. Three shards fell into Blackroot: one to a grieving widow, one to a crypt that resents visitors, one kept on a tyrant's chest.", "story");
+      print("The night has been stuck at 11:47 PM ever since. Find the three moon shards, set them in the observatory cradle, and let midnight happen. Talk to everyone. Take the lantern before the crypt. Mind the skeleton; he is somebody's fiancé.", "story");
+      print("Type HELP at any time. The chips below the story are shortcuts. Good luck — the cat is watching, and the cat keeps score.", "sys");
+      describeRoom();
+      document.getElementById("cmd").focus({ preventScroll: true });
+    }
+    intro();
+    </script>
+  </body>
+</html>
