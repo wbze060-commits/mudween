@@ -14,6 +14,8 @@ Open `index.html` in any modern browser — no build step, no server needed.
 Type commands such as `look`, `go north`, `talk to morwen`, and `take shard`
 into the terminal-style interface.
 
+**Highly recommended to play on Desktop with a physical keyboard for the authentic MUD experience.** Type `HELP` in game for the full command list, `HINT` whenever you are stuck.
+
 ## Features
 
 - Twelve explorable rooms in a haunted manor
